@@ -344,20 +344,23 @@ static void fx_async(void *arg)
 bool ui_debug_fx(const char *kind, const char *arg)
 {
     if (!kind || !arg) return false;
+    int seal = -1;
+    char iso[3] = { 0 };
     if (strcmp(kind, "sello") == 0) {
-        int n = arg[0] - '0';
-        if (arg[1] || n < 0 || n >= RW_SEAL_COUNT) return false;
-        s_fx_seal = n;
+        if (strlen(arg) != 1) return false;
+        seal = arg[0] - '0';
+        if (seal < 0 || seal >= RW_SEAL_COUNT) return false;
     } else if (strcmp(kind, "pais") == 0) {
         if (strlen(arg) != 2) return false;
-        s_fx_seal = -1;
-        s_fx_arg[0] = (char)(arg[0] & ~0x20); /* en mayusculas */
-        s_fx_arg[1] = (char)(arg[1] & ~0x20);
-        s_fx_arg[2] = 0;
+        iso[0] = (char)(arg[0] & ~0x20); /* en mayusculas */
+        iso[1] = (char)(arg[1] & ~0x20);
     } else {
         return false;
     }
+    /* con el cerrojo de LVGL: fx_async los lee en la tarea de LVGL */
     if (!lvgl_port_lock(3000)) return false;
+    s_fx_seal = seal;
+    memcpy(s_fx_arg, iso, sizeof(s_fx_arg));
     lv_async_call(fx_async, NULL);
     lvgl_port_unlock();
     return true;

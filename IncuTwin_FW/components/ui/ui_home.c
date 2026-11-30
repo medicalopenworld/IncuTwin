@@ -1021,10 +1021,20 @@ void ui_home_nowifi_force(int8_t mode)
     nowifi_reapply();
 }
 
-/* Sin WiFi no llegan estados: el paso de los 8 s lo vigila este temporizador */
+/* La llama del contador depende de la hora: al encender no hay hora hasta el SNTP, y a medianoche una
+ * racha puede romperse sin que cambien las recompensas. Se mira cada segundo y solo se repinta si cambia. */
+static void hearts_flame_tick(void)
+{
+    if (!s_hearts_flame) return;
+    bool hide = ui_streak_run() < UI_STREAK_FLAME_MIN;
+    if (hide != lv_obj_is_hidden(s_hearts_flame)) hearts_counter_apply();
+}
+
+/* Sin WiFi no llegan estados: el paso de los 8 s lo vigila este temporizador (y, de paso, la llama) */
 static void nowifi_timer_cb(lv_timer_t *t)
 {
     (void)t;
+    hearts_flame_tick();
     if (!s_have_last) return;
     bool before = ui_nowifi_active(s_nw);
     nowifi_update();

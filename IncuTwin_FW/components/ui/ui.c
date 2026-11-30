@@ -394,7 +394,7 @@ static void refresh_cb(lv_timer_t *t)
     bool fx_ready = lv_screen_active() == s_scr_home && !s_hearts_on && ui_home_gesture_idle() &&
                     !ui_home_overlay_active() && !ui_name_open() && !ui_notice_showing() &&
                     (ui_reward_fx_active() || !ui_notice_layer_busy());
-    ui_reward_fx_poll(fx_ready);
+    ui_reward_fx_poll(fx_ready, lv_screen_active() == s_scr_home && !s_hearts_on);
     ui_notice_poll(notice_blocked()); /* tras ui_home_apply: overlay_active ya esta al dia */
 }
 

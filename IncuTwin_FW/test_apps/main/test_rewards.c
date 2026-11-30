@@ -360,11 +360,11 @@ TEST_CASE("tienda: todo cuesta, tambien tras Primera mano", "[rewards]") {
     }
     rw_state_t s; rw_init(&s);
     rw_gesture_t g = G(D0, "TG", 7);
-    rw_on_gesture(&s, &g); /* «Primera mano»: saldo 1 */
+    rw_on_gesture(&s, &g); /* «Primera mano»: 1 del dia + 2 del sello + 1 del pais = 4 */
     uint16_t missing = 0;
     TEST_ASSERT_EQUAL(RW_UNLOCK_NO_FUNDS, rw_unlock(&s, RW_ITEM_HAT_GIRL_LILAC, NOV, &missing));
-    TEST_ASSERT_EQUAL_UINT16(14, missing);
-    TEST_ASSERT_EQUAL_UINT16(1, s.balance);
+    TEST_ASSERT_EQUAL_UINT16(11, missing);
+    TEST_ASSERT_EQUAL_UINT16(4, s.balance);
 }
 
 TEST_CASE("tienda: migracion desde la version 1", "[rewards]") {

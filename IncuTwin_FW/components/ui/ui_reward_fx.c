@@ -83,6 +83,8 @@ void ui_reward_fx_country(const char *iso)
 
 bool ui_reward_fx_active(void) { return s_root != NULL; }
 
+static void unclick_tree(lv_obj_t *o);
+
 /* --------------------------------------------------------------- animaciones */
 
 static void card_y_cb(void *var, int32_t v) { lv_obj_set_style_translate_y((lv_obj_t *)var, v, 0); }
@@ -320,15 +322,27 @@ static void play(const fx_item_t *it)
         lv_anim_set_start_cb(&a, fly_start_cb);
         lv_anim_start(&a);
     }
+    unclick_tree(s_root);
     s_end = lv_timer_create(end_cb, TOTAL_MS, NULL);
     lv_timer_set_repeat_count(s_end, 1);
 }
 
-/* Desde el refresco de ui.c: `ready` = Inicio a la vista, en reposo y sin nada encima */
-void ui_reward_fx_poll(bool ready)
+/* Nada de la celebracion recoge toques: los objetos hechos con lv_obj_create (el hueco del sello, el
+ * propio sello, la fila del «+N») lo hacian y se comian los toques sobre el bebe unos 2 s */
+static void unclick_tree(lv_obj_t *o)
+{
+    lv_obj_set_clickable(o, false);
+    uint32_t n = lv_obj_get_child_count(o);
+    for (uint32_t i = 0; i < n; i++) unclick_tree(lv_obj_get_child(o, (int32_t)i));
+}
+
+/* Desde el refresco de ui.c: `ready` = Inicio a la vista, en reposo y sin nada encima; `on_home` = Inicio
+ * a la vista (aunque haya algo encima) */
+void ui_reward_fx_poll(bool ready, bool on_home)
 {
     if (s_root) {
-        if (!ready && !ui_home_gesture_idle()) { /* empieza un gesto: fuera, sin esperar */
+        /* empieza un gesto o se sale de Inicio (Corazones, otra pestaña): fuera, sin esperar */
+        if (!ready && (!ui_home_gesture_idle() || !on_home)) {
             if (s_end) {
                 lv_timer_delete(s_end);
                 s_end = NULL;
