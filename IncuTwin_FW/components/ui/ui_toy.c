@@ -117,10 +117,13 @@ void toy_segment(lv_obj_t *b, lv_obj_t *lbl, bool on)
 static const char *const GRID[8] = { "011000110", "111101111", "111111111", "111111111",
                                      "011111110", "001111100", "000111000", "000010000" };
 
-/* Llamita dentro del corazon (7 x 8 medias celdas): a = ambar #F5A93B, y = ambar claro, w = casi blanco.
- * Sobre el coral se lee por el amarillo; nunca rojo. */
-static const char *const FLAME_IN[8] = { "...a...", "...aa..", "..aya..", "..ayya.", ".ayyya.", ".aywya.",
-                                         ".aywya.", "..aya.." };
+/* Llama dentro del corazon del contador en racha (7 x 10 a media celda: 10 de los 16 px del corazon de 18x16,
+ * un 62 %): silueta clasica, naranja #F28C28 por fuera y nucleo amarillo #FFD45C, con un contorno crema de
+ * 1 px para que se separe del coral. Nunca rojo. */
+static const char *const FLAME_IN[10] = { "...o...", "..oOo..", "..oOo..", ".oOOOo.", ".oOYOo.",
+                                          "oOOYOOo", "oOYYYOo", "oOYYYOo", ".oOYOo.", "..ooo.." };
+#define FLAME_IN_W 7
+#define FLAME_IN_H 10
 
 static bool cell_on(int x, int y) { return x >= 0 && x < 9 && y >= 0 && y < 8 && GRID[y][x] == '1'; }
 
@@ -182,14 +185,14 @@ const lv_image_dsc_t *toy_heart_dsc(toy_heart_t kind, int32_t cell)
             px[y * w + x] = v;
         }
     }
-    if (kind == TOY_HEART_FLAME) { /* la llama, a resolucion de media celda, centrada y con la punta en la muesca */
+    if (kind == TOY_HEART_FLAME) { /* la llama a resolucion de media celda, centrada, de la fila 3 a la 12 */
         int32_t f = cell / 2 > 0 ? cell / 2 : 1;
-        int32_t ox = (w - 7 * f) / 2, oy = cell * 3 / 2; /* la punta, en la muesca de arriba */
-        for (int fy = 0; fy < 8; fy++) {
-            for (int fx = 0; fx < 7; fx++) {
+        int32_t ox = (w - FLAME_IN_W * f + 1) / 2, oy = cell * 3 / 2;
+        for (int fy = 0; fy < FLAME_IN_H; fy++) {
+            for (int fx = 0; fx < FLAME_IN_W; fx++) {
                 char c = FLAME_IN[fy][fx];
                 if (c == '.') continue;
-                uint32_t v = c == 'a' ? 0xFFF5A93Bu : c == 'y' ? 0xFFFFDE8Cu : 0xFFFFF4D6u;
+                uint32_t v = c == 'O' ? 0xFFF28C28u : c == 'Y' ? 0xFFFFD45Cu : 0xFFFFF8ECu;
                 for (int32_t y = oy + fy * f; y < oy + (fy + 1) * f && y < h; y++) {
                     for (int32_t x = ox + fx * f; x < ox + (fx + 1) * f && x < w; x++) px[y * w + x] = v;
                 }
