@@ -115,7 +115,16 @@ void ui_notice_push_reward(uint8_t new_seals, bool level_up, uint8_t level, bool
 void ui_level_card_show(rw_level_t level, bool catchup);
 /* Aviso de texto (IncuPray): tocarlo abre la IncuPray si opens_incupray, si no Inicio */
 void ui_notice_push_text(const char *txt, bool opens_incupray);
-bool ui_notice_layer_busy(void);   /* hay un dialogo u otro objeto visible en la capa superior */
+bool ui_notice_layer_busy(void);
+bool ui_notice_showing(void);      /* la franja esta a la vista (o entrando o saliendo) */
+
+/* Celebracion de un sello o pais nuevo del pasaporte (ui_reward_fx.c): ~2 s en la capa superior con
+ * los corazones que da volando al contador de Inicio (+5, +10 «Se fue a casa», +3 por pais: de momento
+ * solo se enseñan, rewards no los suma). Se encolan y salen con Inicio en reposo. */
+void ui_reward_fx_seal(uint8_t seal);      /* rw_seal_t */
+void ui_reward_fx_country(const char *iso); /* dos letras */
+void ui_reward_fx_poll(bool ready);         /* desde el refresco: ready = Inicio en reposo y sin nada encima */
+bool ui_reward_fx_active(void);   /* hay un dialogo u otro objeto visible en la capa superior */
 void ui_notice_poll(bool blocked);  /* desde refresh_cb: saca el siguiente si no hay nada que lo tape */
 
 /* navegacion: barra fija de abajo (ui_nav.c) y cambio de pantalla (ui.c) */

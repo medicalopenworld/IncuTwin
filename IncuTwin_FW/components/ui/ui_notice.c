@@ -240,6 +240,8 @@ void ui_notice_init(void)
 }
 
 /* true si hay en la capa superior algun objeto visible que no sea la franja (dialogos, msgbox...) */
+bool ui_notice_showing(void) { return s_state != N_IDLE; }
+
 bool ui_notice_layer_busy(void)
 {
     lv_obj_t *top = lv_layer_top();

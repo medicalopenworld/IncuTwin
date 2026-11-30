@@ -328,3 +328,37 @@ int ui_debug_goto(const char *where)
     lvgl_port_unlock();
     return 0;
 }
+
+/* ------------------------------------------------------------- celebracion (fx) */
+
+static char s_fx_arg[3];
+static int s_fx_seal = -1;
+
+static void fx_async(void *arg)
+{
+    (void)arg;
+    if (s_fx_seal >= 0) ui_reward_fx_seal((uint8_t)s_fx_seal);
+    else ui_reward_fx_country(s_fx_arg);
+}
+
+bool ui_debug_fx(const char *kind, const char *arg)
+{
+    if (!kind || !arg) return false;
+    if (strcmp(kind, "sello") == 0) {
+        int n = arg[0] - '0';
+        if (arg[1] || n < 0 || n >= RW_SEAL_COUNT) return false;
+        s_fx_seal = n;
+    } else if (strcmp(kind, "pais") == 0) {
+        if (strlen(arg) != 2) return false;
+        s_fx_seal = -1;
+        s_fx_arg[0] = (char)(arg[0] & ~0x20); /* en mayusculas */
+        s_fx_arg[1] = (char)(arg[1] & ~0x20);
+        s_fx_arg[2] = 0;
+    } else {
+        return false;
+    }
+    if (!lvgl_port_lock(3000)) return false;
+    lv_async_call(fx_async, NULL);
+    lvgl_port_unlock();
+    return true;
+}

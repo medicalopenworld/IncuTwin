@@ -359,13 +359,23 @@ static void refresh_cb(lv_timer_t *t)
         ui_history_apply(&snap);
     }
     if (do_rewards) { /* corazones, sellos o lo elegido */
+        bool demo_before = ui_rewards_demo();
+        uint8_t countries_before = ui_rewards()->n_countries;
         ui_rewards_refresh();
         ui_home_rewards_apply();
         ui_hearts_refresh();
         ui_shop_refresh();
-        if (news.new_seals || news.level_up || news.garland) {
-            ui_notice_push_reward(news.new_seals, news.level_up, (uint8_t)rw_level(ui_rewards()->earned),
-                                  news.garland);
+        /* sellos y paises nuevos: su celebracion (ui_reward_fx); el pasaporte crece por el final. Al
+         * entrar o salir de la demo cambia el pasaporte que se ve: eso no es un pais nuevo. */
+        for (uint8_t i = 0; i < RW_SEAL_COUNT; i++) {
+            if (news.new_seals & (1u << i)) ui_reward_fx_seal(i);
+        }
+        const rw_state_t *r = ui_rewards();
+        if (ui_rewards_demo() == demo_before) {
+            for (uint8_t i = countries_before; i < r->n_countries; i++) ui_reward_fx_country(r->passport[i].iso);
+        }
+        if (news.level_up || news.garland) {
+            ui_notice_push_reward(0, news.level_up, (uint8_t)rw_level(r->earned), news.garland);
         }
     }
     /* Aviso pendiente de los niveles de afecto: una vez, con Inicio a la vista y sin demo (con la demo no
@@ -379,6 +389,12 @@ static void refresh_cb(lv_timer_t *t)
     ui_incupray_poll(); /* IncuPray: avisos, boton de Inicio y su pantalla (nada sin horario) */
     ui_nav_update(); /* tras el splash, el cambio de WiFi o el final del gesto */
     if (notices) ui_notice_push(notices, notice_sex);
+    /* celebracion de sellos y paises: solo con Inicio (el bebe, no Corazones) en reposo, nunca a mitad
+     * de «Coge mi manita» ni en su agradecimiento, ni con la franja, un dialogo o el teclado abiertos */
+    bool fx_ready = lv_screen_active() == s_scr_home && !s_hearts_on && ui_home_gesture_idle() &&
+                    !ui_home_overlay_active() && !ui_name_open() && !ui_notice_showing() &&
+                    (ui_reward_fx_active() || !ui_notice_layer_busy());
+    ui_reward_fx_poll(fx_ready);
     ui_notice_poll(notice_blocked()); /* tras ui_home_apply: overlay_active ya esta al dia */
 }
 
