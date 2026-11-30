@@ -1,8 +1,10 @@
 /* IncuTwin — notificaciones retro por el zumbador (spec sound).
  *
  * Melodias de onda cuadrada, latido "lub-dub" al ritmo del bebe y 4 niveles de
- * volumen (settings). La maquina de estados corre en un lv_timer de 15 ms en la
- * tarea de LVGL; las peticiones desde otras tareas se encolan de forma atomica.
+ * volumen (settings). La maquina de estados corre en su propia tarea (cada 5 ms
+ * mientras suena algo, dormida si no), por encima de la de LVGL: las notas duran
+ * lo que dice la tabla aunque la pantalla este ocupada pintando. Las peticiones
+ * desde cualquier tarea se dejan de forma atomica y la despiertan.
  *
  * Escucha TWIN_EVT_NOTICE (ingreso -> "Bebe detectado";
  * pasa con sus papas -> fanfarria; el resto de avisos no suenan), TWIN_EVT_STATE_CHANGED (bpm visible) y
@@ -22,10 +24,10 @@ typedef enum {
     SOUND_BABY,    /* G5 C6 E6 + 3 s de latido */
     SOUND_PARENTS, /* fanfarria */
     SOUND_TEST,    /* C6 120 ms */
-    SOUND_CLICK,   /* tic de 25 ms al pulsar un boton */
+    SOUND_CLICK,   /* tic de 25 ms al pulsar un boton (no pisa una melodia pedida a la vez) */
 } sound_melody_t;
 
-/* Llamar con la tarea de LVGL ya creada (tras board_init). */
+/* Llamar tras board_init (el zumbador ya configurado). */
 void sound_init(void);
 
 /* Pide una melodia; segura desde cualquier tarea. Sustituye a la que suene. Para lo que el

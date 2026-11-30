@@ -201,12 +201,14 @@ static esp_err_t touch_init(void)
 /* --------------------------------------------------------------------- lvgl */
 
 static uint32_t s_touch_errors;
+static lv_indev_data_t s_touch_last = { .state = LV_INDEV_STATE_RELEASED }; /* la ultima lectura buena */
 
-/* Tarea de LVGL, cada LV_DEF_REFR_PERIOD. Nunca aborta: un fallo I2C = sin toque. */
+/* Tarea de LVGL, cada LV_DEF_REFR_PERIOD. Nunca aborta. Un fallo I2C repite la ultima lectura buena:
+ * antes contaba como "sin toque" y, a mitad de una pulsacion, LVGL veia soltar y volver a pulsar
+ * (un clic de mas, con su tic, y la accion dos veces). */
 static void touch_read_cb(lv_indev_t *indev, lv_indev_data_t *data)
 {
     (void)indev;
-    data->state = LV_INDEV_STATE_RELEASED;
     esp_err_t err = esp_lcd_touch_read_data(s_touch);
     if (err != ESP_OK) {
         s_touch_errors++;
@@ -214,15 +216,22 @@ static void touch_read_cb(lv_indev_t *indev, lv_indev_data_t *data)
             ESP_LOGW(TAG, "tactil: error de lectura %s (x%lu)", esp_err_to_name(err),
                      (unsigned long)s_touch_errors);
         }
+        data->point = s_touch_last.point;
+        data->state = s_touch_last.state;
         return;
     }
+    data->state = LV_INDEV_STATE_RELEASED;
     uint16_t x, y;
     uint8_t n = 0;
     if (esp_lcd_touch_get_coordinates(s_touch, &x, &y, NULL, &n, 1) && n > 0) {
         data->point.x = x;
         data->point.y = y;
         data->state = LV_INDEV_STATE_PRESSED;
+    } else {
+        data->point = s_touch_last.point; /* soltar donde se estaba */
     }
+    s_touch_last.point = data->point;
+    s_touch_last.state = data->state;
 }
 
 static esp_err_t lvgl_init(void)

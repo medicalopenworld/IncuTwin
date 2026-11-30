@@ -148,16 +148,26 @@ lv_obj_t *ui_msgbox(const char *title, const char *text, const char *btn_text, l
     return mb;
 }
 
+/* Cualquier pulsacion: cierra la despedida de Inicio y deja de ser «recien arrancado» (OTA) */
+static void screen_pressed_cb(lv_event_t *e)
+{
+    (void)e;
+    if (lv_screen_active() == s_scr_home) ui_home_screen_pressed();
+    ui_ota_note_touch();
+}
+
 /* Feedback sonoro solo al pulsar un boton (spec sound): enganchado al indev, no a cada widget.
  * Cuenta como boton un lv_button, un interruptor (horario nocturno), lo marcado con
  * UI_FLAG_CLICK_SOUND (botones del msgbox, simbolos de tratamiento) o una imagen pulsable.
  * Tocar el bebe o una zona vacia no suena: el tactil da a veces pulsaciones fantasma y no deben
- * oirse (Pablo, 21-nov-2026). */
+ * oirse (Pablo, 21-nov-2026).
+ * Suena cuando la pulsacion cuenta como clic (SHORT_CLICKED, al soltar sin haber deslizado) o al
+ * cumplirse la pulsacion larga (LONG_PRESSED: el borrado de fabrica de Ajustes), una sola vez por
+ * pulsacion. Antes sonaba en PRESSED: empezar a deslizar una lista (Tienda, Corazones, Historial)
+ * con el dedo sobre una tarjeta sonaba como un clic aunque no se pulsara nada. */
 static void click_feedback_cb(lv_event_t *e)
 {
     (void)e;
-    if (lv_screen_active() == s_scr_home) ui_home_screen_pressed();
-    ui_ota_note_touch(); /* ya no es «recien arrancado» */
     lv_obj_t *obj = lv_indev_get_active_obj();
     if (!obj) return;
     bool is_button = lv_obj_has_class(obj, &lv_button_class) || lv_obj_has_class(obj, &lv_switch_class) ||
@@ -363,7 +373,9 @@ void ui_init(void)
     }
     if (board_touch_indev()) {
         lv_indev_set_long_press_time(board_touch_indev(), 1000); /* factory reset: 1 s */
-        lv_indev_add_event_cb(board_touch_indev(), click_feedback_cb, LV_EVENT_PRESSED, NULL);
+        lv_indev_add_event_cb(board_touch_indev(), screen_pressed_cb, LV_EVENT_PRESSED, NULL);
+        lv_indev_add_event_cb(board_touch_indev(), click_feedback_cb, LV_EVENT_SHORT_CLICKED, NULL);
+        lv_indev_add_event_cb(board_touch_indev(), click_feedback_cb, LV_EVENT_LONG_PRESSED, NULL);
     }
     build_splash();
     s_lang_shown = settings_lang();
