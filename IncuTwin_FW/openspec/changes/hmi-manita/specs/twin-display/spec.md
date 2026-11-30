@@ -88,13 +88,15 @@ la bandera se ven en la despedida ni en el final del gesto.
 - **THEN** arriba se ven la marca, el contador y el «?», y la bandera de Guatemala en la pantallita
 
 ### Requirement: Símbolo de calor cálido [manual]
-El símbolo «Recibe calor» SHALL dibujarse en ámbar y naranja (familia #F5A93B), nunca rojo de alarma
-ni con llama, sobre un tinte suave (ámbar calentando, verde estable). De serie, termómetro con ondas de
-calor (a); con `CONFIG_INCUTWIN_HEAT_ICON_SUN`, solecito (b).
+El símbolo «Recibe calor» SHALL ser el termómetro con ondas de calor de la app (elegido por Pablo el
+30-nov-2026), con sus mismas formas y colores (`tools/data/heat_icon_app.json`, copia del diseño de la
+app), sobre el fondo de su etiqueta: ámbar suave calentando y verde suave estable. Nunca rojo de alarma
+ni llama.
 
 ### Requirement: Llama de racha [manual]
-Con 3 días seguidos o más SHALL verse una llama de píxeles naranja y ámbar junto al contador de Inicio
-y junto a «N días seguidos». La tarjeta de la racha SHALL explicar «Con 3 días seguidos, ¡todos tus
+Con 3 días seguidos o más, el corazón del contador de Inicio SHALL llevar dentro una llamita ámbar
+(nunca roja); sin racha, el corazón solo. En la racha de Corazones, la llama de píxeles junto a «N días
+seguidos». La tarjeta de la racha SHALL explicar «Con 3 días seguidos, ¡todos tus
 corazones valen el doble!» y, en racha, «¡En racha! Tus corazones valen el doble». (Borrador: la regla
 del doble aún no está en `rewards`; no publicar la frase sin ella.)
 

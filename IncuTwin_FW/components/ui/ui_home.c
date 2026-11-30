@@ -74,14 +74,10 @@
 #define FLAG_W        24  /* bandera de la pantallita: 24x16 dentro de su marco */
 #define FLAG_H        16
 #define HELP_D        28  /* «?» de arriba a la derecha */
-/* El simbolo de calor: termometro con ondas (a, de serie) o solecito (b), Kconfig «Iconos» */
-#if CONFIG_INCUTWIN_HEAT_ICON_SUN
-#define HEAT_ICON img_icon_heat_sun
-#else
-#define HEAT_ICON img_icon_heat_waves
-#endif
-#define COL_HEAT_TINT   lv_color_hex(0xFDEBCF) /* circulo del calor calentando: ambar muy suave */
-#define COL_STABLE_TINT lv_color_hex(0xDDF1E4) /* calor estable: verde muy suave */
+/* Simbolo del calor: el termometro con ondas de la app (tools/gen_heat_icons.py) sobre el fondo de su
+ * etiqueta, ambar calentando y verde estable */
+#define COL_HEAT_TINT   lv_color_hex(HEAT_BADGE_HEATING)
+#define COL_STABLE_TINT lv_color_hex(HEAT_BADGE_STABLE)
 #define N_HEARTS      4
 #define HH_TICK_MS    100
 #define COL_RING_BG   lv_color_hex(0xF5C4B3)
@@ -1071,7 +1067,7 @@ lv_obj_t *ui_home_create(void)
     lv_obj_set_clickable(baby, true);
     lv_obj_add_event_cb(baby, baby_touched, LV_EVENT_ALL, NULL);
 
-    s_icon_thermo = state_icon_create(s_scr, 8, &HEAT_ICON); /* «Recibe calor», en ambar */
+    s_icon_thermo = state_icon_create(s_scr, 8, &img_icon_heat); /* «Recibe calor», el de la app */
     s_icon_photo = state_icon_create(s_scr, 8 + ICON_D + 6, &img_icon_lamp);
     lv_obj_t *tap[] = { s_icon_thermo, s_icon_photo };
     lv_event_cb_t tap_cb[] = { thermo_icon_clicked, photo_icon_clicked };

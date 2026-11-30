@@ -73,13 +73,6 @@ menu "IncuTwin"
             Ningun sonido (arranque, avisos, latido, clic) sea cual sea el volumen de ajustes.
             Para probar en sitios donde no puede sonar. Nunca en una build de release.
 
-    config INCUTWIN_HEAT_ICON_SUN
-        bool "Simbolo «Recibe calor»: solecito (b) en vez del termometro con ondas (a)"
-        default n
-        help
-            Dos propuestas en ambar para el simbolo del calor (tools/gen_heat_icons.py). Apagado: el
-            termometro con ondas de calor (a). Encendido: el solecito (b).
-
     menu "Coge mi manita"
         config INCUTWIN_HAND_MIN_S
             int "Segundos de dedo para completar el gesto"

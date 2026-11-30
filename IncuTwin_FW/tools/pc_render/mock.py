@@ -6,7 +6,6 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import topng
 OUT = sys.argv[1]
 A = sys.argv[2] if len(sys.argv) > 2 else "out"   # render por defecto
-B = sys.argv[3] if len(sys.argv) > 3 else "outb"  # con CONFIG_INCUTWIN_HEAT_ICON_SUN=1
 os.makedirs(OUT, exist_ok=True)
 try:
     FONT = ImageFont.truetype("C:/Windows/Fonts/segoeui.ttf", 15)
@@ -41,11 +40,10 @@ def save(img, name):
     print(p)
 
 L = lambda d, n: topng.load(os.path.join(d, n + ".rgb565"))
-save(device(L(A, "home"), "1 · Inicio: «?» arriba a la derecha, bandera en la pantallita, calor (a) termómetro con ondas, llama de racha"), "device-1-inicio-calor-a.png")
-save(device(L(B, "home"), "2 · Inicio con el calor (b): solecito"), "device-2-inicio-calor-b.png")
+save(device(L(A, "home"), "1 · Inicio: «?» arriba a la derecha, bandera en la pantallita, termómetro de la app y racha (llama dentro del corazón)"), "device-1-inicio-calor-a.png")
 save(device(L(A, "hearts"), "3 · Corazones: racha de 4 días con la llama y «¡En racha!»"), "device-3-corazones-racha.png")
 save(device(L(A, "hearts_2dias"), "3b · Corazones con 2 días: la explicación de los 3 días (sin llama)"), "device-3b-corazones-2-dias.png")
-save(device(L(A, "home_2dias"), "3c · Inicio con 2 días: contador sin llama"), "device-3c-inicio-2-dias.png")
+save(device(L(A, "home_2dias"), "3c · Inicio con 2 días: el corazón del contador, sin llama"), "device-3c-inicio-2-dias.png")
 save(device(L(A, "shop"), "4 · Tienda en la pestaña del centro (carrito) con «Una IncuNest con tu nombre»"), "device-4-tienda.png")
 save(device(L(A, "home_en"), "7 · Inicio en inglés"), "device-7-inicio-en.png")
 save(device(L(A, "hearts_en"), "8 · Corazones en inglés"), "device-8-corazones-en.png")

@@ -2,9 +2,9 @@
 """Render en el PC de la UI real de la IncuTwin (sin placa): LVGL 9.6 con la configuracion del firmware
 (build/config/sdkconfig.h) y los .c de components/ui, assets y la logica pura, con stubs para lo demas.
 
-  python tools/pc_render/build.py [-DCONFIG_INCUTWIN_HEAT_ICON_SUN=1 ...]   # compila (gcc de MSYS2/MinGW)
+  python tools/pc_render/build.py [-DOPCION=1 ...]                         # compila (gcc de MSYS2/MinGW)
   build-pc/render_<variante>.exe build-pc/out_<variante>                  # escribe cada escena en .rgb565
-  python tools/pc_render/mock.py <carpeta de PNG> [out a] [out b]           # PNG a x2 con el marco del aparato
+  python tools/pc_render/mock.py <carpeta de PNG> [out]                    # PNG a x2 con el marco del aparato
 
 Antes: `idf.py build` (para build/config/sdkconfig.h y managed_components). Las escenas estan en render.c.
 """
