@@ -302,7 +302,7 @@ static void goto_async(void *arg)
     if (w < 20) {
         ui_home_debug_page(w - 10); /* UI_PAGE_BABY, UI_PAGE_MAP, UI_PAGE_STREAK */
     } else if (!ui_home_debug_hand(w - 20)) {
-        printf("ir: el boton «Coge mi mano» no esta a la vista (sin bebe, otra pagina o IncuPray)\n");
+        printf("ir: el boton «Coge mi manita» no esta a la vista (sin bebe, otra pagina o IncuPray)\n");
     }
 }
 
