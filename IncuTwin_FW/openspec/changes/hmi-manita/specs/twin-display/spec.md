@@ -101,8 +101,8 @@ nunca roja). El corazón del contador SHALL ser siempre el corazón liso, sin na
 SHALL animarse (ni titilar, ni crecer, ni saltar al subir la racha, ni textos flotantes). La etiqueta
 SHALL caber con hasta 4 cifras y la llama: va centrada y, si tocara la marca, se aparta a la derecha.
 Sin racha, corazón y número. En la racha de Corazones, la llama de píxeles junto a «N días seguidos».
-La tarjeta de la racha SHALL explicar «Con 3 días seguidos, ¡todos tus corazones valen el doble!» y, en racha, «¡En racha! Tus corazones valen el doble». (Borrador: la regla
-del doble aún no está en `rewards`; no publicar la frase sin ella.)
+La racha NO SHALL prometer corazones dobles ni ningún otro premio extra: la llama solo se ve (Pablo,
+30-nov: fuera «valen el doble»).
 
 ### Requirement: Sello o país nuevo [manual]
 Al ganar un sello o un país nuevo del pasaporte SHALL salir una celebración de unos 2 s sobre Inicio:

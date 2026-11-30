@@ -273,8 +273,6 @@ typedef enum {
     STR_HELP_BABY,   /* %s = pais */
     STR_HELP_ANY,    /* %s = pais */
     STR_HELP_NOCC,
-    STR_STREAK_DOUBLE_HINT, /* racha de Corazones (ui_hearts.c) */
-    STR_STREAK_DOUBLE_ON,
     STR_FX_SEAL,     /* animacion de sello o pais nuevo (ui_reward_fx.c) */
     STR_FX_COUNTRY,
     STR_COUNT

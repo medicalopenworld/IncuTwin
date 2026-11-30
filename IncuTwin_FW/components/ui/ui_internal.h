@@ -44,8 +44,8 @@ void ui_rewards_refresh(void);           /* relee rewards (al recibir TWIN_EVT_R
 const rw_state_t *ui_rewards(void);      /* lo que se ve (el de la demo mientras esta activa) */
 bool ui_rewards_demo(void);              /* lo que se ve es el de la demo */
 uint16_t ui_streak_run(void);            /* dias seguidos en curso (0 sin hora o si se rompio) */
-/* Racha que enciende la llama y «valen el doble» (spec twin-display). Solo se ve: rewards aun no dobla
- * nada (Pablo tiene que confirmar la regla). No publicar la frase sin la regla. */
+/* Racha que enciende la llama (spec twin-display). Solo se ve: la racha no cambia lo que vale cada
+ * corazon (Pablo, 30-nov: sin «valen el doble»). */
 #define UI_STREAK_FLAME_MIN 3
 lv_color_t ui_theme_bg(void);            /* fondo de Inicio elegido */
 lv_color_t ui_theme_halo_calm(void);     /* halo en reposo elegido */

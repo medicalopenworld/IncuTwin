@@ -271,8 +271,6 @@ static const char *const STRINGS[STR_COUNT][2] = {
                                "Your IncuTwin is linked to an IncuNest incubator in a hospital in %s. What you see here is happening there as it happens: whether there's a baby inside, when they get warmth or blue light and when they are with their parents." },
     /* STR_HELP_NOCC      */ { "Tu IncuTwin está unida a una incubadora IncuNest de un hospital. Lo que ves aquí pasa allí al momento: si hay un bebé dentro, cuándo recibe calor o luz azul y cuándo está con sus papás.",
                                "Your IncuTwin is linked to an IncuNest incubator in a hospital. What you see here is happening there as it happens: whether there's a baby inside, when they get warmth or blue light and when they are with their parents." },
-    /* STR_STREAK_DOUBLE_HINT */ { "Con 3 días seguidos, ¡todos tus corazones valen el doble!", "With 3 days in a row, all your hearts count double!" },
-    /* STR_STREAK_DOUBLE_ON */ { "¡En racha!\nTus corazones valen el doble", "On a roll!\nYour hearts count double" },
     /* STR_FX_SEAL        */ { "¡Sello nuevo!", "New stamp!" },
     /* STR_FX_COUNTRY     */ { "¡País nuevo!", "New country!" },
 };

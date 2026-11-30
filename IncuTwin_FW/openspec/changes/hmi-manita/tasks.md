@@ -37,13 +37,14 @@ por probar en la del banco (COM12).
 
 - [x] 4.1 «?» arriba a la derecha y bandera en la esquina de la pantallita
 - [x] 4.2 Icono de calor: el termómetro de la app (Pablo, 30-nov), generado de su diseño; fuera el solecito
-- [x] 4.3 Llama de racha (Inicio y tarjeta) y textos del doble (sin tocar `rewards`)
+- [x] 4.3 Llama de racha (Inicio y tarjeta), sin tocar `rewards`
 - [x] 4.4 Celebración de sello o país nuevo (`ui_reward_fx.c`, consola `fx`), +N solo enseñado
 - [x] 4.5 Render en el PC con LVGL y el código real (`tools/pc_render`): capturas de Inicio (a y b),
       Corazones, Tienda, ES y EN, y fotogramas y GIF de las celebraciones
 - [x] 4.6 Llama del contador en racha: quieta, a la derecha del número (Pablo, 30-nov; fuera la llama
       dentro del corazón y su animación); fotograma único en `streak_flame.json`, igual que la app
-- [ ] 4.6b Pablo confirma la regla del doble y las cantidades de sellos y países
+- [x] 4.6b Fuera el texto del doble (Pablo, 30-nov: la racha no dobla nada)
+- [ ] 4.6c Pablo confirma las cantidades de sellos y países
 - [ ] 4.7 Probar en COM12: celebración tras el agradecimiento, fluidez en el ESP32-S3
 
 ## 5. Versión
