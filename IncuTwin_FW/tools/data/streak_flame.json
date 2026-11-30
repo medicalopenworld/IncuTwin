@@ -11,6 +11,51 @@
   "O": "llama naranja",
   "Y": "núcleo amarillo"
  },
+ "palettes": {
+  "orange": {
+   "o": "#FFF8EC",
+   "O": "#F28C28",
+   "Y": "#FFD45C"
+  },
+  "grey": {
+   "o": "#FFF8EC",
+   "O": "#A9A3B5",
+   "Y": "#D9D5E0"
+  },
+  "blue": {
+   "o": "#FFF8EC",
+   "O": "#5FB4DE",
+   "Y": "#D6F0FB"
+  },
+  "perfect": {
+   "o": "#FFF8EC",
+   "O": "#E8731C",
+   "Y": "#FFE08A"
+  }
+ },
+ "states": {
+  "_": "Cuatro aspectos con los mismos fotogramas: solo cambia la paleta (spec de racha §2, 30-nov-2026). Nunca rojo de alarma.",
+  "grey": {
+   "when": "Hoy aún no se ha hecho «Coge mi manita» (también con racha 0).",
+   "palette": "grey",
+   "animate": "quieta: fotograma 0"
+  },
+  "orange": {
+   "when": "Hoy ya está hecho.",
+   "palette": "orange",
+   "animate": "titila (timing)"
+  },
+  "blue": {
+   "when": "Ayer se gastó un protector y hoy aún no está hecho.",
+   "palette": "blue",
+   "animate": "brillo muy lento: blue_glow"
+  },
+  "perfect": {
+   "when": "Los últimos 7 días, hoy incluido, hechos y ninguno con protector.",
+   "palette": "perfect",
+   "animate": "titila (timing) con los 2 destellos de perfect_sparkles"
+  }
+ },
  "heart": {
   "grid": [
    "011000110",
@@ -38,7 +83,7 @@
  "sizes": {
   "S": {
    "days": [
-    3,
+    1,
     6
    ],
    "height_pct": 50,
@@ -83,7 +128,8 @@
      "oOYOo",
      ".ooo."
     ]
-   ]
+   ],
+   "note": "El tamaño sigue a la racha también con la llama gris o azul; con racha 0, S."
   },
   "M": {
    "days": [
@@ -210,7 +256,7 @@
   }
  },
  "spark": {
-  "note": "se enciende al llegar a 3 días: chispa (fotogramas en orden) y después S",
+  "note": "Chispa con la que la llama gris o azul se enciende cada día con el primer «Coge mi manita» (antes solo al llegar a 3 días).",
   "frames": [
    [
     ".o.",
@@ -271,12 +317,75 @@
   "text": {
    "es": {
     "day": "+1 día",
-    "lit": "¡En racha!"
+    "perfect": "¡Semana perfecta!"
    },
    "en": {
     "day": "+1 day",
-    "lit": "On a streak!"
+    "perfect": "Perfect week!"
    }
-  }
+  },
+  "note": "Con el primer «Coge mi manita» del día la llama pasa de gris (o azul) a naranja: chispa (spark), salto y «+1 día»; si se completa una semana perfecta, «¡Semana perfecta!» y el aspecto perfect."
+ },
+ "blue_glow": {
+  "frames": [
+   0,
+   2
+  ],
+  "frame_ms": 1600,
+  "note": "La llama azul casi quieta: alterna el fotograma 0 y el 2 (el núcleo respira) muy despacio."
+ },
+ "perfect_sparkles": {
+  "_": "Dos destellos dorados alrededor de la llama de la semana perfecta, dentro del corazón de 18 x 16, que se encienden por turnos.",
+  "palette": {
+   ".": null,
+   "g": "#F5B700",
+   "w": "#FFF4C2"
+  },
+  "frames": [
+   [
+    ".g.",
+    "gwg",
+    ".g."
+   ],
+   [
+    "...",
+    ".w.",
+    "..."
+   ]
+  ],
+  "positions": {
+   "S": [
+    [
+     3,
+     5
+    ],
+    [
+     14,
+     3
+    ]
+   ],
+   "M": [
+    [
+     3,
+     5
+    ],
+    [
+     15,
+     3
+    ]
+   ],
+   "L": [
+    [
+     2,
+     6
+    ],
+    [
+     15,
+     3
+    ]
+   ]
+  },
+  "position_note": "Centro de cada destello (3 x 3) en px del corazón de 18 x 16. El segundo va siempre en el fotograma contrario al primero.",
+  "frame_ms": 280
  }
 }
