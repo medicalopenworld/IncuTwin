@@ -5,8 +5,8 @@
  *   600-1500 ms los corazones que da salen del «+N» y vuelan al contador de arriba, que da un saltito
  *               con cada uno
  *   1550-2000   la tarjeta se desvanece
- * Lo que se gana (+5 por sello, +10 «Se fue a casa», +3 por pais) es de momento solo lo que se ENSEÑA:
- * `rewards` aun no lo suma (Pablo, 30-nov-2026). Nunca a mitad de «Coge mi manita» ni en su
+ * Lo que se gana (+2 por sello, +5 «Se fue a casa», +1 por pais; Pablo, 30-nov-2026) lo suma `rewards`
+ * (RW_BONUS_*); aqui solo se enseña. Nunca a mitad de «Coge mi manita» ni en su
  * agradecimiento: se encola y sale cuando Inicio esta en reposo (ui.c decide cuando, ui_reward_fx_poll).
  * Ligero para el ESP32-S3: una tarjeta, un icono escalado (56 px) y como mucho 5 corazones de 18x16. */
 #include <stdio.h>
@@ -50,11 +50,11 @@ static lv_point_t s_icon_c; /* centro del icono en la pantalla */
 static lv_point_t s_from, s_to;
 static lv_timer_t *s_end;
 
-/* Lo que se enseña que da (vista previa: rewards todavia no lo suma) */
+/* Lo que da (lo suma rewards; aqui solo se enseña) */
 static uint8_t gives(const fx_item_t *it)
 {
-    if (it->country) return 3;
-    return it->seal == RW_SEAL_HOME ? 10 : 5;
+    if (it->country) return RW_BONUS_COUNTRY;
+    return it->seal == RW_SEAL_HOME ? RW_BONUS_HOME : RW_BONUS_SEAL;
 }
 
 static void push(fx_item_t it)
@@ -191,7 +191,7 @@ static lv_obj_t *label(lv_obj_t *parent, const char *t, const lv_font_t *f, lv_c
 
 static void play(const fx_item_t *it)
 {
-    ESP_LOGI(TAG, "%s %s: +%u (vista previa)", it->country ? "pais" : "sello",
+    ESP_LOGI(TAG, "%s %s: +%u", it->country ? "pais" : "sello",
              it->country ? it->iso : ui_seal_name((rw_seal_t)it->seal), (unsigned)gives(it));
     s_root = lv_obj_create(lv_layer_top());
     lv_obj_remove_style_all(s_root);

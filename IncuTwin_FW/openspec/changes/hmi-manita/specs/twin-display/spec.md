@@ -106,8 +106,8 @@ La racha NO SHALL prometer corazones dobles ni ningún otro premio extra: la lla
 
 ### Requirement: Sello o país nuevo [manual]
 Al ganar un sello o un país nuevo del pasaporte SHALL salir una celebración de unos 2 s sobre Inicio:
-el sello o la bandera salta y se aprieta como un tampón con unas chispas, y los corazones que da (+5
-por sello, +10 «Se fue a casa», +3 por país; de momento solo se enseñan) vuelan al contador. NO SHALL
+el sello o la bandera salta y se aprieta como un tampón con unas chispas, y los corazones que da (+2
+por sello, +5 «Se fue a casa», +1 por país, una sola vez cada uno; los suma `rewards`, Pablo, 30-nov) vuelan al contador. NO SHALL
 salir a mitad de «Coge mi manita» ni en su agradecimiento (se encola y sale después), ni con la franja
 o un diálogo abiertos; si empieza un gesto, se corta. Sin rojo de alarma.
 
