@@ -58,6 +58,10 @@ lv_obj_t *toy_heart_img(lv_obj_t *parent, toy_heart_t kind, int32_t cell);
  * Tienda en la barra. Imagen ARGB de 10*cell x 9*cell px, hecha una vez y que no se libera. */
 lv_obj_t *toy_cart_img(lv_obj_t *parent, int32_t cell, lv_color_t col);
 
+/* Llama de pixeles de la racha (cuadricula 7 x 9): naranja con el centro ambar claro, nunca roja.
+ * Sale junto al contador de corazones de Inicio y en la racha con 3 dias seguidos o mas. */
+lv_obj_t *toy_flame_img(lv_obj_t *parent, int32_t cell);
+
 #ifdef __cplusplus
 }
 #endif

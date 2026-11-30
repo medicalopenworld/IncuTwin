@@ -248,7 +248,15 @@ static void streak_card(const rw_state_t *r)
     unsigned run = (gap == 0 || gap == 1) ? r->streak : 0;
     snprintf(buf, sizeof(buf), tr(STR_HEARTS_STREAK), run);
     label(line, buf, &lv_font_es_14, COL_INK);
+    bool hot = run >= UI_STREAK_FLAME_MIN;
+    if (hot) toy_flame_img(line, 2); /* en racha: la llama de pixeles */
     for (int i = 0; i < r->saved; i++) heart_img(line, TOY_HEART_REST, 2); /* abrazos guardados */
+    /* el doble con 3 dias seguidos (solo el texto: rewards aun no dobla, ver UI_STREAK_FLAME_MIN) */
+    lv_obj_t *dbl = label(c, tr(hot ? STR_STREAK_DOUBLE_ON : STR_STREAK_DOUBLE_HINT), &lv_font_es_12,
+                          hot ? COL_FLAME_INK : COL_MUTED);
+    lv_obj_set_width(dbl, LV_PCT(100));
+    lv_obj_set_style_text_align(dbl, LV_TEXT_ALIGN_CENTER, 0);
+    lv_label_set_long_mode(dbl, LV_LABEL_LONG_MODE_WRAP);
 }
 
 static void seals_card(const rw_state_t *r)

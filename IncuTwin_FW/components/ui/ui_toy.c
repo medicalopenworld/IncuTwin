@@ -238,3 +238,44 @@ lv_obj_t *toy_cart_img(lv_obj_t *parent, int32_t cell, lv_color_t col)
     lv_obj_set_clickable(i, false);
     return i;
 }
+
+/* ------------------------------------------------------------ llama */
+
+/* 1 = naranja (#EE8424), 2 = ambar claro (#FFD27A) */
+static const char *const FLAME[9] = { "0001000", "0011000", "0011100", "0111110", "0112110",
+                                      "1112211", "1122211", "1122211", "0111110" };
+
+lv_obj_t *toy_flame_img(lv_obj_t *parent, int32_t cell)
+{
+    enum { FC = 4 };
+    static lv_image_dsc_t s_dsc[FC + 1]; /* uno por tamaño de celda (1..4), hecho una vez */
+    if (cell < 1) cell = 1;
+    if (cell > FC) cell = FC;
+    lv_image_dsc_t *d = &s_dsc[cell];
+    if (!d->data) {
+        int32_t w = 7 * cell, h = 9 * cell;
+        size_t bytes = (size_t)w * (size_t)h * 4u;
+        uint32_t *px = heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM);
+        if (!px) px = lv_malloc(bytes);
+        if (px) {
+            for (int32_t y = 0; y < h; y++) {
+                for (int32_t x = 0; x < w; x++) {
+                    char c = FLAME[y / cell][x / cell];
+                    px[y * w + x] = c == '1' ? 0xFFEE8424u : c == '2' ? 0xFFFFD27Au : 0;
+                }
+            }
+            d->header.magic = LV_IMAGE_HEADER_MAGIC;
+            d->header.cf = LV_COLOR_FORMAT_ARGB8888;
+            d->header.w = (uint32_t)w;
+            d->header.h = (uint32_t)h;
+            d->header.stride = (uint32_t)w * 4u;
+            d->data_size = (uint32_t)(w * h * 4);
+            d->data = (const uint8_t *)px;
+        }
+    }
+    lv_obj_t *i = lv_image_create(parent);
+    lv_image_set_antialias(i, false);
+    if (d->data) lv_image_set_src(i, d);
+    lv_obj_set_clickable(i, false);
+    return i;
+}

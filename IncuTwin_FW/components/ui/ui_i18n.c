@@ -264,6 +264,17 @@ static const char *const STRINGS[STR_COUNT][2] = {
     /* STR_SHOP_TAKE_OFF  */ { "Quitárselo", "Take it off" },
     /* STR_NOWIFI_MSG     */ { "Sin WiFi, buscando señal...", "No WiFi, looking for a signal..." },
     /* STR_NOWIFI_BACK    */ { "¡WiFi conectado!", "WiFi connected!" },
+    /* STR_HELP_TITLE     */ { "¿Qué estoy viendo?", "What am I seeing?" },
+    /* STR_HELP_BABY      */ { "Este bebé está ahora mismo en una incubadora IncuNest, en un hospital de %s. Lo que ves aquí pasa allí al momento: cuando recibe calor o luz azul y cuando está con sus papás.",
+                               "This baby is in an IncuNest incubator right now, in a hospital in %s. What you see here is happening there as it happens: when they get warmth or blue light and when they are with their parents." },
+    /* STR_HELP_ANY       */ { "Tu IncuTwin está unida a una incubadora IncuNest de un hospital de %s. Lo que ves aquí pasa allí al momento: si hay un bebé dentro, cuándo recibe calor o luz azul y cuándo está con sus papás.",
+                               "Your IncuTwin is linked to an IncuNest incubator in a hospital in %s. What you see here is happening there as it happens: whether there's a baby inside, when they get warmth or blue light and when they are with their parents." },
+    /* STR_HELP_NOCC      */ { "Tu IncuTwin está unida a una incubadora IncuNest de un hospital. Lo que ves aquí pasa allí al momento: si hay un bebé dentro, cuándo recibe calor o luz azul y cuándo está con sus papás.",
+                               "Your IncuTwin is linked to an IncuNest incubator in a hospital. What you see here is happening there as it happens: whether there's a baby inside, when they get warmth or blue light and when they are with their parents." },
+    /* STR_STREAK_DOUBLE_HINT */ { "Con 3 días seguidos, ¡todos tus corazones valen el doble!", "With 3 days in a row, all your hearts count double!" },
+    /* STR_STREAK_DOUBLE_ON */ { "¡En racha!\nTus corazones valen el doble", "On a roll!\nYour hearts count double" },
+    /* STR_FX_SEAL        */ { "¡Sello nuevo!", "New stamp!" },
+    /* STR_FX_COUNTRY     */ { "¡País nuevo!", "New country!" },
 };
 
 /* Paises de la barra del pais (ISO 3166-1 alfa-2). Solo caracteres de las fuentes

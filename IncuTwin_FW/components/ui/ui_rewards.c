@@ -1,7 +1,10 @@
 /* Recompensas en la UI (spec rewards, twin-display): copia del estado de `rewards` para pintar,
  * colores de los temas (halo en reposo y fondo de Inicio), nombres de niveles, sellos y opciones y
  * el dibujo de cada sello (pagina de Logros y franja). Todo en la tarea de LVGL. */
+#include <time.h>
+
 #include "assets.h"
+#include "net_wifi.h"
 #include "baby_widget.h"
 #include "rewards.h"
 #include "ui_internal.h"
@@ -37,6 +40,21 @@ const rw_state_t *ui_rewards(void)
 {
     if (!s_have) ui_rewards_refresh();
     return &s_rw;
+}
+
+bool ui_rewards_demo(void) { return s_demo; }
+
+/* Racha en curso: los dias seguidos si el ultimo gesto fue hoy o ayer; sin hora, 0 (como la tarjeta) */
+uint16_t ui_streak_run(void)
+{
+    if (!net_wifi_time_valid()) return 0;
+    const rw_state_t *r = ui_rewards();
+    if (r->last_day == RW_DAY_NONE) return 0;
+    time_t t = time(NULL);
+    struct tm tm;
+    localtime_r(&t, &tm);
+    int32_t gap = rw_day_of(tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday) - r->last_day;
+    return gap == 0 || gap == 1 ? r->streak : 0;
 }
 
 lv_color_t ui_item_color(rw_item_t item)

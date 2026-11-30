@@ -30,6 +30,8 @@ bool ui_home_debug_hand(int step);
 void ui_home_debug_page(int page);
 bool ui_home_overlay_active(void); /* despedida o agradecimiento de «Coge mi mano»: sin barra ni franja */
 bool ui_home_gesture_idle(void);
+void ui_home_counter_center(lv_point_t *p); /* centro del contador de corazones (Inicio) */
+void ui_home_counter_bump(void);            /* saltito del contador al llegarle un corazon */
 void ui_home_nowifi_force(int8_t mode); /* consola `sinwifi`: 0 = de verdad, 1 = nino, 2 = nina */
 void ui_home_incupray_set(bool open); /* el boton «Coge mi mano» pasa a «IncuPray» mientras esta abierta */
 /* IncuPray (ui_incupray.c, spec incupray) */
@@ -40,6 +42,11 @@ bool ui_incupray_active(void); /* su pantalla esta abierta */   /* «Coge mi man
 /* recompensas en la UI (ui_rewards.c): copia del estado, temas, nombres y sellos */
 void ui_rewards_refresh(void);           /* relee rewards (al recibir TWIN_EVT_REWARDS_CHANGED) */
 const rw_state_t *ui_rewards(void);      /* lo que se ve (el de la demo mientras esta activa) */
+bool ui_rewards_demo(void);              /* lo que se ve es el de la demo */
+uint16_t ui_streak_run(void);            /* dias seguidos en curso (0 sin hora o si se rompio) */
+/* Racha que enciende la llama y «valen el doble» (spec twin-display). Solo se ve: rewards aun no dobla
+ * nada (Pablo tiene que confirmar la regla). No publicar la frase sin la regla. */
+#define UI_STREAK_FLAME_MIN 3
 lv_color_t ui_theme_bg(void);            /* fondo de Inicio elegido */
 lv_color_t ui_theme_halo_calm(void);     /* halo en reposo elegido */
 lv_color_t ui_item_color(rw_item_t item);

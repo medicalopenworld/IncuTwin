@@ -269,6 +269,14 @@ typedef enum {
     STR_SHOP_TAKE_OFF,
     STR_NOWIFI_MSG,  /* bebe sin WiFi (ui_nowifi.c) */
     STR_NOWIFI_BACK,
+    STR_HELP_TITLE,  /* «?» de Inicio (ui_home.c) */
+    STR_HELP_BABY,   /* %s = pais */
+    STR_HELP_ANY,    /* %s = pais */
+    STR_HELP_NOCC,
+    STR_STREAK_DOUBLE_HINT, /* racha de Corazones (ui_hearts.c) */
+    STR_STREAK_DOUBLE_ON,
+    STR_FX_SEAL,     /* animacion de sello o pais nuevo (ui_reward_fx.c) */
+    STR_FX_COUNTRY,
     STR_COUNT
 } ui_str_t;
 

@@ -33,4 +33,5 @@
 #define COL_HALO_PHOTO lv_color_hex(0x8FBBF0)
 #define COL_HALO_CALL  lv_color_hex(0xF6C3BC) /* coral suave: un bebe te llama */
 #define COL_SUPER      lv_color_hex(0xE0A200) /* dorado: super corazon (3 min de mano) */
+#define COL_FLAME_INK  lv_color_hex(0xA85A12) /* texto de «¡En racha!»: ambar oscuro, nunca rojo */
 #define COL_REST       lv_color_hex(0x9CC3E6) /* azul claro: dia sin bebes, no rompe la racha */
