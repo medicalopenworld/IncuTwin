@@ -48,6 +48,7 @@ typedef enum {
     TOY_HEART_SUPER,    /* dorado: super corazon */
     TOY_HEART_REST,     /* azul claro: dia sin bebes */
     TOY_HEART_WHITE,    /* blanco (sobre coral) */
+    TOY_HEART_FLAME,    /* coral con una llamita ambar dentro: el contador de Inicio en racha */
     TOY_HEART_COUNT
 } toy_heart_t;
 

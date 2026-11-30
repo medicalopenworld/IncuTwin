@@ -119,7 +119,7 @@ static bool s_awake_real; /* para restaurar al terminar el gesto */
 static hand_hold_t s_hh;
 static lv_obj_t *s_ring, *s_target, *s_lbl_hold, *s_name, *s_hearts[N_HEARTS];
 static lv_obj_t *s_thanks_img, *s_flag_badge, *s_flag_img, *s_help_btn;
-static lv_obj_t *s_hearts_btn, *s_hearts_lbl, *s_hearts_flame; /* contador de corazones arriba en el centro */
+static lv_obj_t *s_hearts_btn, *s_hearts_lbl, *s_hearts_heart; /* contador de corazones arriba en el centro */
 static int32_t s_ring_lap = -1; /* vuelta pintada; -1 = forzar colores */
 static bool s_super_sent; /* super corazon ya avisado en este gesto */
 static lv_timer_t *s_hb_timer; /* latido sonando tras tocar el icono del corazon */
@@ -865,13 +865,11 @@ static void hearts_counter_create(void)
     lv_obj_set_gesture_bubble(s_hearts_btn, false);
     lv_obj_add_event_cb(s_hearts_btn, hearts_counter_clicked, LV_EVENT_CLICKED, NULL);
     lv_obj_align(s_hearts_btn, LV_ALIGN_TOP_MID, 0, 5);
-    toy_heart_img(s_hearts_btn, TOY_HEART_FULL, 2); /* 18x16 */
+    s_hearts_heart = toy_heart_img(s_hearts_btn, TOY_HEART_FULL, 2); /* 18x16; en racha, con la llama dentro */
     s_hearts_lbl = lv_label_create(s_hearts_btn);
     lv_obj_set_style_text_font(s_hearts_lbl, &lv_font_title_16, 0);
     lv_obj_set_style_text_color(s_hearts_lbl, COL_INK, 0);
     lv_label_set_text(s_hearts_lbl, "0");
-    s_hearts_flame = toy_flame_img(s_hearts_btn, 2); /* 14x18: racha de 3 dias o mas */
-    lv_obj_set_hidden(s_hearts_flame, true);
 }
 
 /* Centro del contador en la pantalla (a donde vuelan los corazones de ui_reward_fx) */
@@ -904,7 +902,9 @@ static void hearts_counter_apply(void)
     char buf[12];
     snprintf(buf, sizeof(buf), "%u", (unsigned)ui_rewards()->balance); /* en la demo, el de la demo */
     label_set(s_hearts_lbl, buf);
-    lv_obj_set_hidden(s_hearts_flame, ui_streak_run() < UI_STREAK_FLAME_MIN); /* en la demo, sin hora: no */
+    /* en racha (3 dias o mas), la llama dentro del corazon; si no, el corazon solo. En la demo, sin hora: no */
+    const lv_image_dsc_t *h = toy_heart_dsc(ui_streak_run() >= UI_STREAK_FLAME_MIN ? TOY_HEART_FLAME : TOY_HEART_FULL, 2);
+    if (h && lv_image_get_src(s_hearts_heart) != h) lv_image_set_src(s_hearts_heart, h);
 }
 
 /* "Coge mi mano" late mientras hoy no le hayas dado la mano: un anillo coral sale del boton y se
