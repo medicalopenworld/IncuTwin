@@ -1,0 +1,282 @@
+{
+ "_": "Llama de racha dentro del corazón del contador (IncuTwin y app). Fuente única de los fotogramas: el firmware los genera con tools/gen_streak_flame.py y la app los copia. Pablo aprobó la llama animada el 30-nov-2026.",
+ "palette": {
+  ".": null,
+  "o": "#FFF8EC",
+  "O": "#F28C28",
+  "Y": "#FFD45C"
+ },
+ "palette_notes": {
+  "o": "contorno crema de 1 px",
+  "O": "llama naranja",
+  "Y": "núcleo amarillo"
+ },
+ "heart": {
+  "grid": [
+   "011000110",
+   "111101111",
+   "111111111",
+   "111111111",
+   "011111110",
+   "001111100",
+   "000111000",
+   "000010000"
+  ],
+  "color": "#DE6F63",
+  "px": [
+   18,
+   16
+  ],
+  "cell": 2,
+  "note": "Corazón de píxeles de 9 x 8 celdas; en el contador del aparato cada celda son 2 px (18 x 16). Las filas de la llama van en px de ese corazón (media celda)."
+ },
+ "anchor": {
+  "bottom_y": 12,
+  "center_x": 9,
+  "note": "La última fila de la llama cae en la fila 12 del corazón de 18 x 16; la columna central de la llama (anchura impar) en x = 9 (x0 = 9 - (ancho - 1) / 2)."
+ },
+ "sizes": {
+  "S": {
+   "days": [
+    3,
+    6
+   ],
+   "height_pct": 50,
+   "frames": [
+    [
+     "..o..",
+     ".oOo.",
+     ".oOo.",
+     "oOOOo",
+     "oOYOo",
+     "oOYOo",
+     "oOYOo",
+     ".ooo."
+    ],
+    [
+     ".o...",
+     "oOo..",
+     ".oOo.",
+     "oOOOo",
+     "oOYOo",
+     "oOYOo",
+     "oOYOo",
+     ".ooo."
+    ],
+    [
+     "..o..",
+     ".oOo.",
+     ".oYo.",
+     "oOYOo",
+     "oOYOo",
+     "oOYOo",
+     "oOYOo",
+     ".ooo."
+    ],
+    [
+     "...o.",
+     "..oOo",
+     ".oOo.",
+     "oOOOo",
+     "oOYOo",
+     "oOYOo",
+     "oOYOo",
+     ".ooo."
+    ]
+   ]
+  },
+  "M": {
+   "days": [
+    7,
+    13
+   ],
+   "height_pct": 62,
+   "frames": [
+    [
+     "...o...",
+     "..oOo..",
+     "..oOo..",
+     ".oOOOo.",
+     ".oOYOo.",
+     "oOOYOOo",
+     "oOYYYOo",
+     "oOYYYOo",
+     ".oOYOo.",
+     "..ooo.."
+    ],
+    [
+     "..o....",
+     ".oOo...",
+     "..oOo..",
+     ".oOOOo.",
+     ".oOOOo.",
+     "oOOYOOo",
+     "oOOYYOo",
+     "oOYYYOo",
+     ".oOYOo.",
+     "..ooo.."
+    ],
+    [
+     "...o...",
+     "..oOo..",
+     "..oOo..",
+     ".oOYOo.",
+     ".oOYOo.",
+     "oOYYYOo",
+     "oOYYYOo",
+     "oOYYYOo",
+     ".oOYOo.",
+     "..ooo.."
+    ],
+    [
+     "....o..",
+     "...oOo.",
+     "..oOo..",
+     ".oOOOo.",
+     ".oOYOo.",
+     "oOOYOOo",
+     "oOYYOOo",
+     "oOYYYOo",
+     ".oOYOo.",
+     "..ooo.."
+    ]
+   ]
+  },
+  "L": {
+   "days": [
+    14,
+    null
+   ],
+   "height_pct": 75,
+   "note": "la punta asoma por la muesca de arriba del corazón",
+   "frames": [
+    [
+     "....o....",
+     "...oOo...",
+     "...oOo...",
+     "..oOOOo..",
+     "..oOYOo..",
+     ".oOOYOOo.",
+     ".oOYYYOo.",
+     "oOOYYYOOo",
+     "oOYYYYYOo",
+     "oOYYYYYOo",
+     ".oOYYYOo.",
+     "..ooooo.."
+    ],
+    [
+     "...o.....",
+     "..oOo....",
+     "...oOo...",
+     "..oOOOo..",
+     "..oOOOo..",
+     ".oOOYOOo.",
+     ".oOOYYOo.",
+     "oOOYYYOOo",
+     "oOYYYYYOo",
+     "oOYYYYYOo",
+     ".oOYYYOo.",
+     "..ooooo.."
+    ],
+    [
+     "....o....",
+     "...oOo...",
+     "...oOo...",
+     "..oOYOo..",
+     "..oOYOo..",
+     ".oOYYYOo.",
+     ".oOYYYOo.",
+     "oOYYYYYOo",
+     "oOYYYYYOo",
+     "oOYYYYYOo",
+     ".oOYYYOo.",
+     "..ooooo.."
+    ],
+    [
+     ".....o...",
+     "....oOo..",
+     "...oOo...",
+     "..oOOOo..",
+     "..oOYOo..",
+     ".oOOYOOo.",
+     ".oOYYOOo.",
+     "oOOYYYOOo",
+     "oOYYYYYOo",
+     "oOYYYYYOo",
+     ".oOYYYOo.",
+     "..ooooo.."
+    ]
+   ]
+  }
+ },
+ "spark": {
+  "note": "se enciende al llegar a 3 días: chispa (fotogramas en orden) y después S",
+  "frames": [
+   [
+    ".o.",
+    "oYo",
+    ".o."
+   ],
+   [
+    "..o..",
+    ".oYo.",
+    "oYYYo",
+    ".oYo.",
+    "..o.."
+   ],
+   [
+    "o...o",
+    ".oYo.",
+    "oYYYo",
+    ".oOo.",
+    "..o.."
+   ]
+  ]
+ },
+ "timing": {
+  "frame_ms": 140,
+  "night_frame_ms": 300,
+  "order": [
+   0,
+   1,
+   0,
+   2,
+   3,
+   2,
+   0,
+   3,
+   1,
+   2
+  ],
+  "jitter_ms": [
+   0,
+   20,
+   -10,
+   30,
+   -20,
+   10,
+   0,
+   -30,
+   20,
+   -10
+  ],
+  "note": "Orden y tiempos algo irregulares para que no parezca mecánico; de noche (el horario de silencio del zumbador) cada fotograma dura 300 ms."
+ },
+ "jump": {
+  "scale": 1.4,
+  "up_ms": 200,
+  "down_ms": 300,
+  "text_ms": 1200,
+  "spark_frame_ms": 120,
+  "text": {
+   "es": {
+    "day": "+1 día",
+    "lit": "¡En racha!"
+   },
+   "en": {
+    "day": "+1 day",
+    "lit": "On a streak!"
+   }
+  }
+ }
+}
