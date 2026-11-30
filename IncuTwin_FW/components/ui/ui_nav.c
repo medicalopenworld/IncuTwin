@@ -1,7 +1,8 @@
 /* Barra fija de navegacion (spec hmi-navegacion-avisos): 240x40 en y = 280, abajo de Inicio,
- * Notificaciones, Corazones, Historial y Ajustes. Cinco botones de 48x40: casa, sobre (con un punto
- * coral si hay avisos sin ver), corazon, pollito (los bebes que han pasado) y rueda dentada. El de la
- * pantalla en
+ * Notificaciones, Tienda, Historial y Ajustes. Cinco botones de 48x40: casa, sobre (con un punto
+ * coral si hay avisos sin ver), carrito de pixeles (la Tienda, en el centro, como la app desde la
+ * 2.1.0; antes un corazon que abria Corazones, que ahora se abre desde el contador de Inicio),
+ * pollito (los bebes que han pasado) y rueda dentada. El de la pantalla en
  * la que se esta, opaco y sobre una pastilla rosa; los otros, al 50 % (estilo de la app: fondo
  * crema y raya tinta arriba). Pulsacion larga (1 s, la del indev) en Ajustes: borrado
  * de fabrica.
@@ -120,9 +121,9 @@ void ui_nav_create(void)
     lv_obj_set_clickable(s_dot, false);
     lv_obj_set_hidden(s_dot, true);
 
-    /* corazon de pixeles de la app: 9x8 celdas de 3 px = 27x24 */
-    s_icon[UI_TAB_HEARTS] = toy_heart_img(tab_button(UI_TAB_HEARTS), TOY_HEART_FULL, 3);
-    lv_obj_center(s_icon[UI_TAB_HEARTS]);
+    /* carrito de pixeles, como el corazon de la app: 10x9 celdas de 3 px = 30x27, en tinta */
+    s_icon[UI_TAB_SHOP] = toy_cart_img(tab_button(UI_TAB_SHOP), 3, COL_NAVY);
+    lv_obj_center(s_icon[UI_TAB_SHOP]);
     s_icon[UI_TAB_HISTORY] = image_icon(tab_button(UI_TAB_HISTORY), &img_chick_28);
 
     lv_obj_t *set = tab_button(UI_TAB_SETTINGS);
@@ -139,7 +140,7 @@ void ui_nav_set_active(ui_tab_t active)
     for (int t = 0; t < UI_TAB_COUNT; t++) {
         lv_opa_t opa = t == (int)active ? LV_OPA_COVER : LV_OPA_50;
         lv_obj_set_style_bg_opa(s_btn[t], t == (int)active ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
-        if (t == UI_TAB_HEARTS || t == UI_TAB_HISTORY) lv_obj_set_style_image_opa(s_icon[t], opa, 0);
+        if (t == UI_TAB_SHOP || t == UI_TAB_HISTORY) lv_obj_set_style_image_opa(s_icon[t], opa, 0);
         else lv_obj_set_style_text_opa(s_icon[t], opa, 0);
     }
 }

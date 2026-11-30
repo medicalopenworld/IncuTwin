@@ -1,6 +1,8 @@
 /* Pantalla principal (spec twin-display, hmi-navegacion-avisos). Layout vertical 240x320:
- *   barra superior : marca a media escala a la izquierda | boton del pais a la derecha (lleva al
- *                    mapa y, desde el mapa, vuelve al bebe). El WiFi se cambia en Ajustes.
+ *   barra superior : marca a media escala a la izquierda | contador de corazones en el centro (abre
+ *                    Corazones: racha, sellos, pasaporte; como la app desde la 2.1.0) | boton del
+ *                    pais a la derecha (lleva al mapa y, desde el mapa, vuelve al bebe; el nombre
+ *                    solo si cabe junto al contador). El WiFi se cambia en Ajustes.
  *   centro         : bebe + halo dentro de la pantallita (6..232 x 36..228, estilo de la app) |
  *                    incubadora vacia | con sus papas (dos tonos de piel), estas a pantalla completa
  *   cuerpo del bebe: nombre
@@ -69,6 +71,7 @@
 #define RING_D        186 /* cabe en la pantallita */
 #define NAME_Y        198
 #define COUNTRY_LBL_W 64  /* nombre del pais en la barra de arriba: que no tape el gorro */
+#define TOP_GAP       4   /* entre el contador de corazones (con su sombra) y el pais */
 #define N_HEARTS      4
 #define HH_TICK_MS    100
 #define COL_RING_BG   lv_color_hex(0xF5C4B3)
@@ -110,6 +113,7 @@ static bool s_awake_real; /* para restaurar al terminar el gesto */
 static hand_hold_t s_hh;
 static lv_obj_t *s_ring, *s_target, *s_lbl_hold, *s_name, *s_hearts[N_HEARTS];
 static lv_obj_t *s_thanks_img, *s_country, *s_country_flag, *s_country_lbl;
+static lv_obj_t *s_hearts_btn, *s_hearts_lbl; /* contador de corazones arriba en el centro */
 static int32_t s_ring_lap = -1; /* vuelta pintada; -1 = forzar colores */
 static bool s_super_sent; /* super corazon ya avisado en este gesto */
 static lv_timer_t *s_hb_timer; /* latido sonando tras tocar el icono del corazon */
@@ -137,6 +141,9 @@ static char s_tel_inc[TWIN_INCUBATOR_ID_LEN];
 static void row_apply(bool shown);
 static void scr_bg_restore(void);
 static void overlay_refresh(void);
+static void hearts_counter_apply(void);
+static void top_fit(void);
+static void label_set(lv_obj_t *l, const char *t);
 static void nav_apply(void);
 static void name_clicked_cb(lv_event_t *e);
 static void name_done(void);
@@ -464,6 +471,17 @@ static void country_clicked(lv_event_t *e)
     if (ui_pages_goto(ui_pages_current() == 1 ? 0 : 1)) page_changed();
 }
 
+/* Contador de corazones (arriba en el centro): abre Corazones (racha, sellos, pasaporte, niveles) */
+static void hearts_counter_clicked(lv_event_t *e)
+{
+    (void)e;
+    hh_state_t st = hh_state(&s_hh);
+    if (st == HH_DONE || st == HH_THANKS) return;
+    info_hide();
+    if (s_hb_timer) heart_sound_set(false);
+    ui_hearts_open();
+}
+
 /* La IncuNest del mapa: vuelve al bebe */
 void ui_home_goto_baby(void)
 {
@@ -535,6 +553,7 @@ void ui_home_rewards_apply(void)
     garland_apply();
     row_apply(s_row_shown);
     ui_pages_rewards_apply();
+    hearts_counter_apply();
 }
 
 /* "Volver al bebé" en el agradecimiento: cierra el gesto sin esperar */
@@ -782,6 +801,65 @@ static void country_button_create(void)
     lv_obj_set_hidden(s_country, true);
 }
 
+/* Contador de corazones en el centro de la barra de arriba, como la app: corazon de pixeles y el saldo
+ * en una etiqueta de juguete (se hunde al pulsarla) a la altura del boton del pais */
+static void hearts_counter_create(void)
+{
+    s_hearts_btn = lv_obj_create(s_scr);
+    lv_obj_set_size(s_hearts_btn, LV_SIZE_CONTENT, 26);
+    toy_pill(s_hearts_btn);
+    lv_obj_set_style_pad_left(s_hearts_btn, 5, 0);
+    lv_obj_set_style_pad_right(s_hearts_btn, 7, 0);
+    lv_obj_set_style_pad_ver(s_hearts_btn, 0, 0);
+    lv_obj_set_style_pad_column(s_hearts_btn, 4, 0);
+    lv_obj_set_flex_flow(s_hearts_btn, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(s_hearts_btn, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_scrollable(s_hearts_btn, false);
+    lv_obj_add_flag(s_hearts_btn, UI_FLAG_CLICK_SOUND);
+    lv_obj_set_ext_click_area(s_hearts_btn, 6);
+    lv_obj_set_gesture_bubble(s_hearts_btn, false);
+    lv_obj_add_event_cb(s_hearts_btn, hearts_counter_clicked, LV_EVENT_CLICKED, NULL);
+    lv_obj_align(s_hearts_btn, LV_ALIGN_TOP_MID, 0, 5);
+    toy_heart_img(s_hearts_btn, TOY_HEART_FULL, 2); /* 18x16 */
+    s_hearts_lbl = lv_label_create(s_hearts_btn);
+    lv_obj_set_style_text_font(s_hearts_lbl, &lv_font_title_16, 0);
+    lv_obj_set_style_text_color(s_hearts_lbl, COL_INK, 0);
+    lv_label_set_text(s_hearts_lbl, "0");
+}
+
+/* El contador va centrado y el pais a la derecha: el nombre del pais solo si cabe entero entre el
+ * contador y el borde (si no, la bandera sola: el nombre se ve en el mapa). Sin bandera, el nombre
+ * con «...». */
+static void top_fit(void)
+{
+    if (!s_country || lv_obj_is_hidden(s_country)) return;
+    lv_obj_update_layout(s_hearts_btn);
+    int32_t left = 80; /* la marca acaba en x 80 */
+    if (!lv_obj_is_hidden(s_hearts_btn)) {
+        left = lv_obj_get_x(s_hearts_btn) + lv_obj_get_width(s_hearts_btn) + TOY_SHADOW_S;
+    }
+    int32_t room = (240 - 6) - (left + TOP_GAP); /* el pais va alineado a 6 px del borde */
+    bool flag = !lv_obj_is_hidden(s_country_flag);
+    int32_t fixed = 4 + 6 + 2 * TOY_BORDER + (flag ? lv_obj_get_width(s_country_flag) + 4 : 0);
+    int32_t max_w = room - fixed;
+    if (max_w > COUNTRY_LBL_W) max_w = COUNTRY_LBL_W;
+    lv_point_t sz;
+    lv_text_get_size(&sz, lv_label_get_text(s_country_lbl), &lv_font_es_12, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+    bool name = !flag || sz.x <= max_w;
+    lv_obj_set_hidden(s_country_lbl, !name);
+    lv_obj_set_style_max_width(s_country_lbl, max_w > 8 ? max_w : 8, 0);
+    lv_obj_set_style_pad_right(s_country, name ? 6 : 4, 0);
+}
+
+static void hearts_counter_apply(void)
+{
+    if (!s_hearts_lbl) return;
+    char buf[12];
+    snprintf(buf, sizeof(buf), "%u", (unsigned)ui_rewards()->balance); /* en la demo, el de la demo */
+    label_set(s_hearts_lbl, buf);
+    top_fit();
+}
+
 /* "Coge mi mano" late mientras hoy no le hayas dado la mano: un anillo coral sale del boton y se
  * apaga, y descansa un poco antes del siguiente (v 0..1000). */
 static void nudge_cb(void *var, int32_t v)
@@ -1005,6 +1083,7 @@ lv_obj_t *ui_home_create(void)
     lv_obj_set_size(wm, 72, 13);
     lv_obj_align(wm, LV_ALIGN_TOP_LEFT, 8, 13);
     country_button_create();
+    hearts_counter_create();
 
     s_demo_badge = lv_label_create(s_scr);
     lv_label_set_text(s_demo_badge, "DEMO");
@@ -1203,6 +1282,9 @@ static void overlay_refresh(void)
         }
     }
     lv_obj_set_hidden(s_country, !show_country);
+    /* contador de corazones: siempre, salvo en la despedida y el final del gesto (como el pais) */
+    lv_obj_set_hidden(s_hearts_btn, ui_home_overlay_active());
+    top_fit();
 }
 
 static void scr_bg_restore(void)

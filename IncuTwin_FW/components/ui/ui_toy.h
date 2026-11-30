@@ -54,6 +54,10 @@ typedef enum {
 const lv_image_dsc_t *toy_heart_dsc(toy_heart_t kind, int32_t cell);
 lv_obj_t *toy_heart_img(lv_obj_t *parent, toy_heart_t kind, int32_t cell);
 
+/* Carrito de la compra de pixeles (cuadricula 10 x 9, como el corazon), en `col`: el icono de la
+ * Tienda en la barra. Imagen ARGB de 10*cell x 9*cell px, hecha una vez y que no se libera. */
+lv_obj_t *toy_cart_img(lv_obj_t *parent, int32_t cell, lv_color_t col);
+
 #ifdef __cplusplus
 }
 #endif

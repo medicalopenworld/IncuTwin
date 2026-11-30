@@ -101,10 +101,11 @@ static void shop_async(void *arg)
 {
     (void)arg;
     if (s_nav.close || s_nav.hearts) {
-        ui_shop_debug(-1, false, -1, false);
-        ui_go(s_nav.close ? UI_TAB_HOME : UI_TAB_HEARTS);
+        ui_shop_debug(-1, false, -1, false); /* cierra los dialogos */
+        if (s_nav.close) ui_go(UI_TAB_HOME);
+        else ui_hearts_open();
     } else {
-        ui_go(UI_TAB_HEARTS);
+        ui_go(UI_TAB_SHOP); /* la Tienda es la pestaña del centro */
         ui_shop_debug(s_nav.tab, s_nav.girl, s_nav.item, s_nav.buy);
     }
 }
@@ -287,14 +288,12 @@ bool ui_debug_nowifi(const char *mode)
 static void goto_async(void *arg)
 {
     int w = (int)(intptr_t)arg;
-    if (w == 30) { /* «Tu camino» sobre Corazones */
-        ui_shop_debug(-1, false, -1, false);
-        ui_go(UI_TAB_HEARTS);
-        ui_hearts_open_path();
+    if (w == 30 || w == 31) { /* Corazones (desde el contador de Inicio) y «Tu camino» encima */
+        ui_hearts_open();
+        if (w == 30) ui_hearts_open_path();
         return;
     }
     if (w < UI_TAB_COUNT) {
-        ui_shop_debug(-1, false, -1, false); /* la tienda tapa Corazones */
         ui_go((ui_tab_t)w);
         return;
     }
@@ -308,11 +307,12 @@ static void goto_async(void *arg)
 
 int ui_debug_goto(const char *where)
 {
-    static const char *const W[] = { "inicio", "avisos", "corazones", "historial", "ajustes" };
+    static const char *const W[] = { "inicio", "avisos", "tienda", "historial", "ajustes" }; /* UI_TAB_* */
     static const char *const P[] = { "bebe", "mapa", "racha" };
     static const char *const H[] = { "listo", "dedo", "soltar", "fin" };
     int w = -1;
     if (strcmp(where, "camino") == 0) w = 30;
+    if (strcmp(where, "corazones") == 0) w = 31;
     for (int i = 0; i < 5; i++) {
         if (strcmp(where, W[i]) == 0) w = i;
     }

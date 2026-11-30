@@ -216,7 +216,7 @@ static void bar_clicked_cb(lv_event_t *e)
         ui_go(UI_TAB_HOME);
         if (s_shown_arg) ui_incupray_open();
     } else if (reward) {
-        ui_go(UI_TAB_HEARTS);
+        ui_hearts_open(); /* Corazones: desde el contador de Inicio */
         ui_hearts_show_top();
     } else {
         ui_go(UI_TAB_NOTICES);

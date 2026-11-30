@@ -199,3 +199,42 @@ lv_obj_t *toy_heart_img(lv_obj_t *parent, toy_heart_t kind, int32_t cell)
     lv_obj_set_clickable(i, false);
     return i;
 }
+
+/* ------------------------------------------------------------ carrito */
+
+/* Asa arriba a la izquierda, cesta que se estrecha hacia abajo, barra de apoyo y dos ruedas */
+static const char *const CART[9] = { "1100000000", "0100000000", "0111111111", "0111111111", "0011111110",
+                                     "0011111110", "0010000000", "0011111110", "0001000100" };
+
+lv_obj_t *toy_cart_img(lv_obj_t *parent, int32_t cell, lv_color_t col)
+{
+    static lv_image_dsc_t s_dsc;
+    static int32_t s_cell;
+    if (cell < 1) cell = 1;
+    if (!s_dsc.data || s_cell != cell) { /* un solo tamaño en uso: el de la barra */
+        int32_t w = 10 * cell, h = 9 * cell;
+        size_t bytes = (size_t)w * (size_t)h * 4u;
+        uint32_t *px = heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM); /* como los corazones: fuera de la RAM interna */
+        if (!px) px = lv_malloc(bytes);
+        if (px) {
+            uint32_t on = 0xFF000000u | ((uint32_t)col.red << 16) | ((uint32_t)col.green << 8) | col.blue;
+            for (int32_t y = 0; y < h; y++) {
+                for (int32_t x = 0; x < w; x++) px[y * w + x] = CART[y / cell][x / cell] == '1' ? on : 0;
+            }
+            memset(&s_dsc, 0, sizeof(s_dsc));
+            s_dsc.header.magic = LV_IMAGE_HEADER_MAGIC;
+            s_dsc.header.cf = LV_COLOR_FORMAT_ARGB8888;
+            s_dsc.header.w = (uint32_t)w;
+            s_dsc.header.h = (uint32_t)h;
+            s_dsc.header.stride = (uint32_t)w * 4u;
+            s_dsc.data_size = (uint32_t)(w * h * 4);
+            s_dsc.data = (const uint8_t *)px;
+            s_cell = cell;
+        }
+    }
+    lv_obj_t *i = lv_image_create(parent);
+    lv_image_set_antialias(i, false);
+    if (s_dsc.data) lv_image_set_src(i, &s_dsc);
+    lv_obj_set_clickable(i, false);
+    return i;
+}

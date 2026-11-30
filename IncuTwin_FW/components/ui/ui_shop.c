@@ -1,7 +1,9 @@
-/* Tienda (cambio openspec `tienda`, spec twin-display "Pantalla Tienda"): se abre desde Corazones
- * y tapa la lista hasta la barra de navegacion (que sigue con Corazones activo).
- *   arriba:   «‹», «Tienda» y el saldo
+/* Tienda (cambio openspec `tienda`, spec twin-display "Pantalla Tienda"): desde la 2.1.0 es la
+ * pestaña del centro de la barra (carrito), como en la app.
+ *   arriba:   «Tienda» y el saldo; «‹» solo en Probar (vuelve a la rejilla)
  *   pestañas: Gorros (con Niño / Niña), Mantas, Fondos y Efectos
+ *   especial: «Una IncuNest con tu nombre», lo primero de la rejilla en todas las pestañas (antes
+ *             tenia su tarjeta en Corazones)
  *   tarjetas: muestra, nombre y estado (Elegido, Usar, precio, Gratis, Desde el 24, 3/10, Pedida)
  *   Probar:   gorros, mantas y Papa Noel se ven puestos en un bebe propio antes de gastar
  * Todo lo que cambia va por `rewards` (rewards_unlock) y vuelve como TWIN_EVT_REWARDS_CHANGED:
@@ -30,11 +32,11 @@
 #define COL_XMAS lv_color_hex(0x2E7D5B)
 #define COL_SNOW lv_color_hex(0x9EC2E6)
 
-/* «Una IncuNest con tu nombre» no esta aqui: tiene su tarjeta en Corazones (ui_shop_special_clicked) */
 typedef enum { TAB_HATS = 0, TAB_BLANKETS, TAB_BGS, TAB_FX, TAB_N } shop_tab_t;
 
-static lv_obj_t *s_root, *s_title, *s_bal, *s_tab_btn[TAB_N], *s_tab_lbl[TAB_N], *s_sub, *s_seg, *s_seg_btn[2];
+static lv_obj_t *s_root, *s_back, *s_title, *s_bal, *s_tab_btn[TAB_N], *s_tab_lbl[TAB_N], *s_sub, *s_seg, *s_seg_btn[2];
 static lv_obj_t *s_grid, *s_try;
+static bool s_on; /* la Tienda esta a la vista (o entrando): solo entonces se construye la rejilla */
 static shop_tab_t s_tab;
 static bool s_girl;                       /* Gorros: pestaña Niña */
 static rw_item_t s_try_item = RW_ITEM_COUNT; /* lo que se esta probando; COUNT = rejilla */
@@ -384,11 +386,49 @@ static void card_clicked(lv_event_t *e)
     }
 }
 
+/* «Una IncuNest con tu nombre» (el canje especial): fila a todo lo ancho, lo primero de la rejilla */
+static void special_clicked(lv_event_t *e)
+{
+    (void)e;
+    act_on(RW_ITEM_NAMED_INCUNEST);
+}
+
+static void special_card(const rw_state_t *r)
+{
+    bool own = owns(r, RW_ITEM_NAMED_INCUNEST);
+    lv_obj_t *row = lv_obj_create(s_grid);
+    lv_obj_set_size(row, 3 * CARD_W + 2 * 6, LV_SIZE_CONTENT); /* el ancho de una fila de tarjetas */
+    toy_box(row, TOY_R_PILL, TOY_SHADOW_S);
+    lv_obj_set_style_pad_ver(row, 5, 0);
+    lv_obj_set_style_pad_hor(row, 8, 0);
+    lv_obj_set_style_pad_column(row, 8, 0);
+    lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(row, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_scrollable(row, false);
+    lv_obj_add_flag(row, UI_FLAG_CLICK_SOUND);
+    lv_obj_add_event_cb(row, special_clicked, LV_EVENT_SHORT_CLICKED, NULL);
+    lv_obj_t *n = lv_image_create(row);
+    lv_image_set_src(n, &img_incunest_28);
+    lv_obj_set_clickable(n, false);
+    lv_obj_t *name = label(row, ui_item_name(RW_ITEM_NAMED_INCUNEST), &lv_font_title_14, COL_INK);
+    lv_label_set_long_mode(name, LV_LABEL_LONG_MODE_WRAP);
+    lv_obj_set_flex_grow(name, 1);
+    if (own) {
+        label(row, tr(STR_REDEEMED), &lv_font_es_14, COL_OK);
+    } else {
+        heart_img(row, TOY_HEART_FULL, 2);
+        char buf[8];
+        snprintf(buf, sizeof(buf), "%u", (unsigned)rw_price(RW_ITEM_NAMED_INCUNEST));
+        label(row, buf, &lv_font_es_14, r->balance >= rw_price(RW_ITEM_NAMED_INCUNEST) ? COL_CORAL_INK : COL_MUTED);
+    }
+}
+
 static void grid_build(void)
 {
     const rw_state_t *r = ui_rewards();
     int32_t sy = lv_obj_get_scroll_y(s_grid);
     lv_obj_clean(s_grid);
+    special_card(r);
     rw_item_t items[12];
     int n = tab_items(s_tab, items);
     for (int k = 0; k < n; k++) {
@@ -457,16 +497,13 @@ static void seg_clicked(lv_event_t *e)
     ui_shop_refresh();
 }
 
+/* «‹» solo se ve en Probar: vuelve a la rejilla */
 static void back_clicked(lv_event_t *e)
 {
     (void)e;
     if (s_try_item < RW_ITEM_COUNT) {
         s_try_item = RW_ITEM_COUNT;
         ui_shop_refresh();
-    } else {
-        lv_obj_set_hidden(s_root, true);
-        lv_obj_clean(s_grid); /* suelta los bebes de las tarjetas (PSRAM) */
-        ui_tel_screen(UI_TAB_HEARTS); /* vuelve a Corazones */
     }
 }
 
@@ -484,21 +521,16 @@ static lv_obj_t *chip(lv_obj_t *parent, lv_event_cb_t cb, intptr_t arg, lv_obj_t
     return b;
 }
 
+static void screen_unloaded(lv_event_t *e);
+
 lv_obj_t *ui_shop_create(void)
 {
-    /* encima de la pantalla Corazones, hasta la barra de navegacion */
-    lv_obj_t *parent = ui_hearts_screen();
-    s_root = lv_obj_create(parent);
-    lv_obj_set_size(s_root, 240, UI_NAV_Y);
-    lv_obj_set_pos(s_root, 0, 0);
+    /* pantalla propia (pestaña de la barra); nada por debajo de UI_NAV_Y */
+    s_root = lv_obj_create(NULL);
     lv_obj_set_style_bg_color(s_root, COL_BG, 0);
-    lv_obj_set_style_bg_opa(s_root, LV_OPA_COVER, 0);
-    lv_obj_set_style_border_width(s_root, 0, 0);
-    lv_obj_set_style_radius(s_root, 0, 0);
-    lv_obj_set_style_pad_all(s_root, 0, 0);
     lv_obj_set_scrollable(s_root, false);
 
-    lv_obj_t *back = lv_button_create(s_root);
+    lv_obj_t *back = s_back = lv_button_create(s_root);
     lv_obj_set_size(back, 30, 30); /* atras: chevron en un circulo de juguete, como la app */
     lv_obj_set_pos(back, 7, 5);
     toy_box(back, LV_RADIUS_CIRCLE, TOY_SHADOW_S);
@@ -575,29 +607,50 @@ lv_obj_t *ui_shop_create(void)
     lv_obj_add_flag(s_try, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
     lv_obj_set_clickable(s_try, true); /* que un toque no llegue a las pestañas de debajo */
     lv_obj_set_hidden(s_try, true);
-
-    lv_obj_set_hidden(s_root, true);
+    lv_obj_set_hidden(s_back, true);
+    lv_obj_add_event_cb(s_root, screen_unloaded, LV_EVENT_SCREEN_UNLOADED, NULL);
     return s_root;
 }
 
-void ui_shop_open(void)
+/* Desde la barra se entra siempre por la rejilla, arriba del todo */
+void ui_shop_enter(void)
 {
     if (!s_root) return;
+    s_on = true;
     s_try_item = RW_ITEM_COUNT;
-    lv_obj_set_hidden(s_root, false);
-    lv_obj_move_foreground(s_root);
-    ui_tel_screen(UI_TEL_SHOP);
+    lv_obj_scroll_to_y(s_grid, 0, LV_ANIM_OFF);
     ui_shop_refresh();
+}
+
+/* Al salir no se toca nada: la Tienda se ve deslizarse tal cual y se vacia al acabar (screen_unloaded) */
+void ui_shop_leave(void)
+{
+    if (!s_root) return;
+    s_on = false;
+    s_try_item = RW_ITEM_COUNT;
+}
+
+/* Ya fuera de la pantalla: suelta los bebes de las tarjetas y de Probar (PSRAM). Si se ha vuelto a
+ * entrar mientras se deslizaba, no (ui_shop_enter ya la ha rehecho). */
+static void screen_unloaded(lv_event_t *e)
+{
+    (void)e;
+    if (s_on) return;
+    lv_obj_clean(s_grid);
+    lv_obj_clean(s_try);
+    lv_obj_set_hidden(s_try, true);
+    lv_obj_set_hidden(s_back, true);
 }
 
 void ui_shop_refresh(void)
 {
-    if (!s_root || lv_obj_is_hidden(s_root)) return;
+    if (!s_root || !s_on) return;
     const rw_state_t *r = ui_rewards();
     lv_label_set_text_fmt(s_bal, "%u", (unsigned)r->balance);
     bool trying = s_try_item < RW_ITEM_COUNT;
     lv_label_set_text(s_title, trying ? ui_item_name(s_try_item) : tr(STR_SHOP));
     lv_obj_set_hidden(s_try, !trying);
+    lv_obj_set_hidden(s_back, !trying);
     if (trying) {
         try_build();
         lv_obj_clean(s_grid);
@@ -607,12 +660,8 @@ void ui_shop_refresh(void)
     grid_build();
 }
 
-bool ui_shop_visible(void) { return s_root && !lv_obj_is_hidden(s_root); }
-
-/* «Una IncuNest con tu nombre», desde su tarjeta de Corazones: el mismo canje de siempre */
-void ui_shop_special_clicked(void) { act_on(RW_ITEM_NAMED_INCUNEST); }
-
-/* Consola (ui_debug): pestaña `tab` (-1 = cerrar), Probar `try_item` (-1 = rejilla) y su dialogo */
+/* Consola (ui_debug, con la Tienda ya a la vista): pestaña `tab` (-1 = cerrar los dialogos y volver
+ * a la rejilla), Probar `try_item` (-1 = rejilla) y su dialogo */
 void ui_shop_debug(int tab, bool girl, int try_item, bool buy)
 {
     if (!s_root) return;
@@ -628,15 +677,12 @@ void ui_shop_debug(int tab, bool girl, int try_item, bool buy)
             if (mb) lv_msgbox_close(mb);
         }
         s_try_item = RW_ITEM_COUNT;
-        lv_obj_set_hidden(s_root, true);
-        lv_obj_clean(s_grid);
+        ui_shop_refresh();
         return;
     }
     s_tab = (shop_tab_t)tab;
     s_girl = girl;
-    lv_obj_set_hidden(s_root, false);
-    lv_obj_move_foreground(s_root);
-    ui_tel_screen(UI_TEL_SHOP);
+    s_on = true;
     s_try_item = try_item >= 0 && try_item < RW_ITEM_COUNT ? (rw_item_t)try_item : RW_ITEM_COUNT;
     lv_obj_scroll_to_y(s_grid, 0, LV_ANIM_OFF);
     ui_shop_refresh();
