@@ -59,6 +59,7 @@ static void cmd_test_melody(const char *payload, size_t len)
     if (!strcmp(m, "boot")) sel = SOUND_BOOT;
     else if (!strcmp(m, "parents")) sel = SOUND_PARENTS;
     else if (!strcmp(m, "test")) sel = SOUND_TEST;
+    else if (!strcmp(m, "hand")) sel = SOUND_HAND; /* fin de «Coge mi manita» */
     sound_request_auto(sel); /* comando remoto: de noche no suena */
 }
 

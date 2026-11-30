@@ -1235,6 +1235,9 @@ static void hold_refresh(bool force)
     }
 
     if (st == HH_DONE && s_hh_shown == HH_HOLDING) {
+        /* «Coge mi manita» completado: una melodia alegre y corta (spec sound). La ha provocado el
+         * dedo: suena tambien en horario nocturno, al volumen de Ajustes (Apagado: nada). */
+        if (baby_view) sound_request(SOUND_HAND);
         /* primer gesto del dia: un corazon vuela a la racha (acompañar o demo) */
         bool demo = s_have_last && s_last.demo;
         uint8_t week = demo ? ui_pages_demo_week() : s_last.acc_week;

@@ -25,6 +25,7 @@ typedef enum {
     SOUND_PARENTS, /* fanfarria */
     SOUND_TEST,    /* C6 120 ms */
     SOUND_CLICK,   /* tic de 25 ms al pulsar un boton (no pisa una melodia pedida a la vez) */
+    SOUND_HAND,    /* fin de «Coge mi manita»: E5 G5 C6 · A5 G5 E5 G5 · C6 (~1,6 s) */
 } sound_melody_t;
 
 /* Llamar tras board_init (el zumbador ya configurado). */

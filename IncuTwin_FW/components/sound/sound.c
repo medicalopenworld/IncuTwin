@@ -31,6 +31,14 @@ static const note_t PARENTS_MELODY[] = {
 };
 static const note_t TEST_MELODY[] = { {1047, 120} };
 static const note_t CLICK_MELODY[] = { {1760, 25} }; /* A6, feedback tactil */
+/* Fin de «Coge mi manita» (~1,6 s): sube, se mece y se posa en el Do. Notas de la escala de Do de las
+ * demas melodias, ninguna por encima de C6 ni un pitido repetido: nada que recuerde a una alarma. */
+static const note_t HAND_MELODY[] = {
+    {659, 140}, {784, 140}, {1047, 220}, {0, 60},
+    {880, 140}, {784, 140}, {659, 140},  {784, 180},
+    {0, 60},    {1047, 420},
+};
+
 #define N(a) ((uint8_t)(sizeof(a) / sizeof((a)[0])))
 
 #define HB_LUB_HZ    330
@@ -114,6 +122,7 @@ static void play(sound_melody_t m, uint32_t now)
     case SOUND_BABY:    seq_start(BABY_MELODY, N(BABY_MELODY), now); break;
     case SOUND_PARENTS: seq_start(PARENTS_MELODY, N(PARENTS_MELODY), now); break;
     case SOUND_TEST:    seq_start(TEST_MELODY, N(TEST_MELODY), now); break;
+    case SOUND_HAND:    seq_start(HAND_MELODY, N(HAND_MELODY), now); break;
     case SOUND_CLICK:
         if (s_seq) break; /* no cortar una melodia por un tic */
         seq_start(CLICK_MELODY, N(CLICK_MELODY), now);

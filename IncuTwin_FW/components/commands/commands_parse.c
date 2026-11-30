@@ -95,8 +95,8 @@ void cmd_parse_melody(const char *payload, size_t len, char out[16])
     if (!root) return;
     const cJSON *m = cJSON_GetObjectItemCaseSensitive(root, "melody");
     if (cJSON_IsString(m) && m->valuestring) {
-        static const char *const VALID[] = { "boot", "baby", "parents", "test" };
-        for (size_t i = 0; i < 4; i++) {
+        static const char *const VALID[] = { "boot", "baby", "parents", "test", "hand" };
+        for (size_t i = 0; i < sizeof(VALID) / sizeof(VALID[0]); i++) {
             if (strcmp(m->valuestring, VALID[i]) == 0) {
                 strcpy(out, VALID[i]);
                 break;

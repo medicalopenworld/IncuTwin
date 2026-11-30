@@ -85,6 +85,9 @@ TEST_CASE("test_melody: seleccion opcional", "[cmd]")
     const char *a = "{\"melody\":\"parents\"}";
     cmd_parse_melody(a, strlen(a), m);
     TEST_ASSERT_EQUAL_STRING("parents", m);
+    const char *h = "{\"melody\":\"hand\"}"; /* fin de «Coge mi manita» */
+    cmd_parse_melody(h, strlen(h), m);
+    TEST_ASSERT_EQUAL_STRING("hand", m);
     cmd_parse_melody("", 0, m);
     TEST_ASSERT_EQUAL_STRING("", m);
     const char *b = "{\"melody\":\"disco\"}";
