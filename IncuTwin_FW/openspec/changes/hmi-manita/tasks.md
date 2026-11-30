@@ -33,6 +33,17 @@ por probar en la del banco (COM12).
 - [ ] 3.5 Capturas en COM12 (`tools/screenshot.py`): Inicio con el contador (país corto y largo),
       Corazones, Tienda con el canje especial, barra con el carrito
 
-## 4. Versión
+## 4. Segunda ronda (30-nov, borradores para Pablo)
 
-- [x] 4.1 `version.txt` 2.1.0
+- [x] 4.1 «?» arriba a la derecha y bandera en la esquina de la pantallita
+- [x] 4.2 Iconos de calor (a) termómetro con ondas y (b) solecito, `tools/gen_heat_icons.py`, Kconfig
+- [x] 4.3 Llama de racha (Inicio y tarjeta) y textos del doble (sin tocar `rewards`)
+- [x] 4.4 Celebración de sello o país nuevo (`ui_reward_fx.c`, consola `fx`), +N solo enseñado
+- [x] 4.5 Render en el PC con LVGL y el código real (`tools/pc_render`): capturas de Inicio (a y b),
+      Corazones, Tienda, ES y EN, y fotogramas y GIF de las celebraciones
+- [ ] 4.6 Pablo elige (a) o (b), confirma la regla del doble y las cantidades de sellos y países
+- [ ] 4.7 Probar en COM12: celebración tras el agradecimiento, fluidez en el ESP32-S3
+
+## 5. Versión
+
+- [x] 5.1 `version.txt` 2.1.0

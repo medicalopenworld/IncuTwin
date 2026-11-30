@@ -75,3 +75,36 @@ de la Tienda SHALL soltar los bebés de las tarjetas.
 #### Scenario: El canje especial en la Tienda
 - **WHEN** se abre la Tienda desde la barra
 - **THEN** lo primero es «Una IncuNest con tu nombre» con su precio, y debajo las tarjetas de Gorros
+
+### Requirement: «?» y bandera en la pantallita [manual]
+La barra de arriba de Inicio SHALL tener la marca a la izquierda, el contador de corazones en el
+centro y un «?» a la derecha que abre «¿Qué estoy viendo?» con el país de la IncuNest (sin país, el
+texto sin él). La bandera del país SHALL ir sola, en un marco tinta pequeño, en la esquina de arriba a
+la derecha de la pantallita, sin tapar al bebé ni el halo; tocarla SHALL llevar al mapa. Ni el «?» ni
+la bandera se ven en la despedida ni en el final del gesto.
+
+#### Scenario: País largo
+- **WHEN** el bebé es de Guatemala
+- **THEN** arriba se ven la marca, el contador y el «?», y la bandera de Guatemala en la pantallita
+
+### Requirement: Símbolo de calor cálido [manual]
+El símbolo «Recibe calor» SHALL dibujarse en ámbar y naranja (familia #F5A93B), nunca rojo de alarma
+ni con llama, sobre un tinte suave (ámbar calentando, verde estable). De serie, termómetro con ondas de
+calor (a); con `CONFIG_INCUTWIN_HEAT_ICON_SUN`, solecito (b).
+
+### Requirement: Llama de racha [manual]
+Con 3 días seguidos o más SHALL verse una llama de píxeles naranja y ámbar junto al contador de Inicio
+y junto a «N días seguidos». La tarjeta de la racha SHALL explicar «Con 3 días seguidos, ¡todos tus
+corazones valen el doble!» y, en racha, «¡En racha! Tus corazones valen el doble». (Borrador: la regla
+del doble aún no está en `rewards`; no publicar la frase sin ella.)
+
+### Requirement: Sello o país nuevo [manual]
+Al ganar un sello o un país nuevo del pasaporte SHALL salir una celebración de unos 2 s sobre Inicio:
+el sello o la bandera salta y se aprieta como un tampón con unas chispas, y los corazones que da (+5
+por sello, +10 «Se fue a casa», +3 por país; de momento solo se enseñan) vuelan al contador. NO SHALL
+salir a mitad de «Coge mi manita» ni en su agradecimiento (se encola y sale después), ni con la franja
+o un diálogo abiertos; si empieza un gesto, se corta. Sin rojo de alarma.
+
+#### Scenario: Sello al terminar el gesto
+- **WHEN** el primer «Coge mi manita» del día gana «Una semana»
+- **THEN** la celebración sale cuando acaba el agradecimiento, no antes
