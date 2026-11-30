@@ -16,12 +16,14 @@
 #define H 320
 
 static uint32_t s_ms = 1000;
+static lv_obj_t *s_home;
 static uint16_t s_fb[W * H];
 static uint16_t s_buf[W * H];
 static const char *s_out = ".";
 rw_state_t g_rw; /* lo que devuelve rewards_copy (stubs.c) */
 
 static uint32_t tick_cb(void) { return s_ms; }
+static void shot(const char *name);
 
 static void flush_cb(lv_display_t *d, const lv_area_t *a, uint8_t *px)
 {
@@ -36,8 +38,57 @@ static void step(uint32_t ms)
 {
     for (uint32_t t = 0; t < ms; t += 5) {
         s_ms += 5;
+        ui_streak_flame_poll(lv_screen_active() == s_home, true); /* lo que hace ui.c: Inicio a la vista y en reposo */
         lv_timer_handler();
     }
+}
+
+static void set_streak(uint16_t days)
+{
+    g_rw.streak = days;
+    ui_rewards_refresh();
+    ui_home_rewards_apply();
+}
+
+/* Pasada a 25 fps (40 ms, el tiempo real) guardando cada fotograma */
+static void film(const char *name, uint32_t ms)
+{
+    for (uint32_t t = 0; t < ms; t += 40) {
+        char n[64];
+        snprintf(n, sizeof n, "%s_%04u", name, (unsigned)t);
+        shot(n);
+        step(40);
+    }
+}
+
+/* Llama de racha del contador: parpadeo, los tres tamaños, salto y encenderse */
+static void racha(void)
+{
+    set_streak(8); /* M */
+    step(500);
+    film("titila", 3000);
+    static const uint16_t SZ[3] = { 4, 8, 15 }; /* S, M, L */
+    for (int i = 0; i < 3; i++) {
+        set_streak(SZ[i]);
+        step(300);
+        char n[16];
+        snprintf(n, sizeof n, "tam%d", i);
+        film(n, 2400);
+    }
+    set_streak(7);
+    step(600);
+    g_rw.streak = 8;
+    ui_rewards_refresh();
+    ui_streak_flame_jump(7, 8);
+    ui_home_rewards_apply();
+    film("salto", 2000);
+    set_streak(2);
+    step(600);
+    g_rw.streak = 3;
+    ui_rewards_refresh();
+    ui_streak_flame_jump(2, 3);
+    ui_home_rewards_apply();
+    film("enciende", 2400);
 }
 
 static void shot(const char *name)
@@ -116,6 +167,7 @@ int main(int argc, char **argv)
 
     ui_rewards_refresh();
     lv_obj_t *home = ui_home_create();
+    s_home = home;
     lv_obj_t *hearts = ui_hearts_create();
     lv_obj_t *shop = ui_shop_create();
     ui_home_rewards_apply();
@@ -131,6 +183,10 @@ int main(int argc, char **argv)
     step(600);
     shot("home");
 
+    if (argc > 2 && strcmp(argv[2], "racha") == 0) {
+        racha();
+        return 0;
+    }
     lv_screen_load(hearts);
     ui_hearts_refresh();
     step(200);
