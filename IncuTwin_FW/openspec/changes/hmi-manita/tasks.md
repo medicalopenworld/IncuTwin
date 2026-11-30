@@ -41,8 +41,8 @@ por probar en la del banco (COM12).
 - [x] 4.4 Celebración de sello o país nuevo (`ui_reward_fx.c`, consola `fx`), +N solo enseñado
 - [x] 4.5 Render en el PC con LVGL y el código real (`tools/pc_render`): capturas de Inicio (a y b),
       Corazones, Tienda, ES y EN, y fotogramas y GIF de las celebraciones
-- [x] 4.6 Llama dentro del corazón del contador en racha (Pablo, 30-nov)
-- [x] 4.6c Llama animada del contador: fotogramas S/M/L y chispa (`streak_flame.json`), parpadeo, salto, consola `fx racha <días>`
+- [x] 4.6 Llama del contador en racha: quieta, a la derecha del número (Pablo, 30-nov; fuera la llama
+      dentro del corazón y su animación); fotograma único en `streak_flame.json`, igual que la app
 - [ ] 4.6b Pablo confirma la regla del doble y las cantidades de sellos y países
 - [ ] 4.7 Probar en COM12: celebración tras el agradecimiento, fluidez en el ESP32-S3
 

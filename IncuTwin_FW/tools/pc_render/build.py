@@ -51,7 +51,7 @@ if not os.path.exists(lib):
     subprocess.run(["ar", "rcs", lib, "@" + OBJ + "/lvgl.rsp"], check=True)
 
 # UI real y logica pura
-UI = ["ui_home", "ui_hearts", "ui_shop", "ui_nav", "ui_toy", "ui_i18n", "ui_rewards", "ui_reward_fx", "ui_streak_flame", "baby_widget",
+UI = ["ui_home", "ui_hearts", "ui_shop", "ui_nav", "ui_toy", "ui_i18n", "ui_rewards", "ui_reward_fx", "baby_widget",
       "ui_pages", "ui_streak_fx", "ui_nowifi", "ui_rel_time"]
 srcs = [C + "/ui/" + u + ".c" for u in UI]
 srcs += glob.glob(C + "/assets/*.c") + glob.glob(C + "/assets/fonts/*.c")

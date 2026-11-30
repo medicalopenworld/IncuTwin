@@ -50,13 +50,6 @@ void ui_nav_update(void) {}
 void ui_go(ui_tab_t tab) { (void)tab; }
 void ui_hearts_open(void) {}
 void ui_tel_screen(int id) { (void)id; }
-uint8_t board_backlight_get(void) { return 100; }
-int g_night = 0; /* render.c: 1 = horario nocturno */
-bool quiet_hours_active(int hour, bool on, uint8_t from, uint8_t to) { (void)hour; (void)on; (void)from; (void)to; return g_night; }
-int settings_local_hour(void) { return 12; }
-uint8_t settings_quiet_on(void) { return 1; }
-uint8_t settings_quiet_from(void) { return 21; }
-uint8_t settings_quiet_to(void) { return 9; }
 
 /* copia de ui.c */
 lv_obj_t *ui_msgbox(const char *title, const char *text, const char *btn_text, lv_color_t btn_color,

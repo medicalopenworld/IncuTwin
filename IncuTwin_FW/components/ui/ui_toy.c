@@ -3,11 +3,11 @@
 
 #include <string.h>
 
+#include "assets_streak_flame.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "fonts.h"
 #include "ui_theme.h"
-#include "assets_streak_flame.h"
 
 static const char *TAG = "toy";
 
@@ -283,44 +283,37 @@ lv_obj_t *toy_flame_img(lv_obj_t *parent, int32_t cell)
 
 /* ------------------------------------------------------- llama del contador */
 
-/* Capa de 18x16 (el corazon de celda 2) transparente con solo la llama del fotograma, para ir encima del
- * corazon del contador (tools/data/streak_flame.json). size 0..2 = S, M, L; -1 = chispa. */
-const lv_image_dsc_t *toy_flame_layer_dsc(int size, int frame)
+/* La de tools/data/streak_flame.json (la misma que la app), a STREAK_FLAME_SCALE px por pixel: naranja con
+ * nucleo amarillo y contorno crema, nunca roja. Hecha una vez y que no se libera. */
+lv_obj_t *toy_streak_flame_img(lv_obj_t *parent)
 {
-    enum { HW = 18, HH = 16 };
-    static lv_image_dsc_t s_sz[STREAK_FLAME_N_SIZES][4], s_spark[STREAK_FLAME_N_SPARK];
-    const streak_flame_frame_t *f;
-    lv_image_dsc_t *d;
-    if (size < 0) {
-        if (frame < 0 || frame >= STREAK_FLAME_N_SPARK) return NULL;
-        f = &STREAK_FLAME_SPARK[frame];
-        d = &s_spark[frame];
-    } else {
-        if (size >= STREAK_FLAME_N_SIZES || frame < 0 || frame >= STREAK_FLAME_SIZES[size].n || frame >= 4) return NULL;
-        f = &STREAK_FLAME_SIZES[size].frames[frame];
-        d = &s_sz[size][frame];
-    }
-    if (d->data) return d;
-    size_t bytes = (size_t)HW * HH * 4u;
-    uint32_t *px = heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM); /* fuera de la RAM interna, como los corazones */
-    if (!px) px = lv_malloc(bytes);
-    if (!px) return NULL;
-    memset(px, 0, bytes);
-    int32_t x0 = STREAK_FLAME_CENTER_X - (f->w - 1) / 2, y0 = STREAK_FLAME_BOTTOM_Y - f->h + 1;
-    for (int32_t j = 0; j < f->h; j++) {
-        for (int32_t i = 0; i < f->w; i++) {
-            char c = f->rows[j][i];
-            int32_t x = x0 + i, y = y0 + j;
-            if (c == '.' || x < 0 || x >= HW || y < 0 || y >= HH) continue;
-            px[y * HW + x] = c == 'O' ? STREAK_FLAME_COL_FLAME : c == 'Y' ? STREAK_FLAME_COL_CORE : STREAK_FLAME_COL_OUTLINE;
+    enum { S = STREAK_FLAME_SCALE, W = STREAK_FLAME_W * S, H = STREAK_FLAME_H * S };
+    static lv_image_dsc_t s_dsc;
+    if (!s_dsc.data) {
+        size_t bytes = (size_t)W * H * 4u;
+        uint32_t *px = heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM); /* fuera de la RAM interna, como los corazones */
+        if (!px) px = lv_malloc(bytes);
+        if (px) {
+            for (int32_t y = 0; y < H; y++) {
+                for (int32_t x = 0; x < W; x++) {
+                    char c = STREAK_FLAME_ROWS[y / S][x / S];
+                    px[y * W + x] = c == 'O' ? STREAK_FLAME_COL_FLAME
+                                  : c == 'Y' ? STREAK_FLAME_COL_CORE
+                                  : c == 'o' ? STREAK_FLAME_COL_OUTLINE : 0;
+                }
+            }
+            s_dsc.header.magic = LV_IMAGE_HEADER_MAGIC;
+            s_dsc.header.cf = LV_COLOR_FORMAT_ARGB8888;
+            s_dsc.header.w = W;
+            s_dsc.header.h = H;
+            s_dsc.header.stride = W * 4u;
+            s_dsc.data_size = (uint32_t)bytes;
+            s_dsc.data = (const uint8_t *)px;
         }
     }
-    d->header.magic = LV_IMAGE_HEADER_MAGIC;
-    d->header.cf = LV_COLOR_FORMAT_ARGB8888;
-    d->header.w = HW;
-    d->header.h = HH;
-    d->header.stride = HW * 4u;
-    d->data_size = (uint32_t)bytes;
-    d->data = (const uint8_t *)px;
-    return d;
+    lv_obj_t *i = lv_image_create(parent);
+    lv_image_set_antialias(i, false);
+    if (s_dsc.data) lv_image_set_src(i, &s_dsc);
+    lv_obj_set_clickable(i, false);
+    return i;
 }

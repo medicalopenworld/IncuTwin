@@ -277,8 +277,6 @@ typedef enum {
     STR_STREAK_DOUBLE_ON,
     STR_FX_SEAL,     /* animacion de sello o pais nuevo (ui_reward_fx.c) */
     STR_FX_COUNTRY,
-    STR_STREAK_PLUS_DAY, /* salto de la llama del contador (ui_streak_flame.c) */
-    STR_STREAK_LIT,
     STR_COUNT
 } ui_str_t;
 

@@ -41,8 +41,7 @@ bool ui_debug_touch(int x0, int y0, int x1, int y1, int ms, int laps);
 int ui_debug_goto(const char *where);
 
 /* Encola la celebracion de un sello (`sello <0-6>`) o de un pais nuevo (`pais <ISO>`), como si se
- * acabara de ganar, o el salto de la llama del contador a `racha <dias>` desde el dia anterior (sin tocar
- * las recompensas): sale con Inicio en reposo. false si no entiende. */
+ * acabara de ganar (sin tocar las recompensas): sale con Inicio en reposo. false si no entiende. */
 bool ui_debug_fx(const char *kind, const char *arg);
 
 #ifdef __cplusplus

@@ -59,13 +59,12 @@ lv_obj_t *toy_heart_img(lv_obj_t *parent, toy_heart_t kind, int32_t cell);
 lv_obj_t *toy_cart_img(lv_obj_t *parent, int32_t cell, lv_color_t col);
 
 /* Llama de pixeles de la racha (cuadricula 7 x 9): naranja con el centro ambar claro, nunca roja.
- * Sale junto al contador de corazones de Inicio y en la racha con 3 dias seguidos o mas. */
+ * Sale en la racha de Corazones con 3 dias seguidos o mas. */
 lv_obj_t *toy_flame_img(lv_obj_t *parent, int32_t cell);
 
-/* Llama animada del contador de Inicio (tools/data/streak_flame.json): capa de 18x16 transparente con el
- * fotograma `frame` del tamaño `size` (0 S, 1 M, 2 L; -1 la chispa que la enciende), para poner encima del
- * corazon de celda 2. Hecha una vez y en cache. NULL si no existe. */
-const lv_image_dsc_t *toy_flame_layer_dsc(int size, int frame);
+/* Llama quieta a la derecha del numero del contador de Inicio en racha (3 dias o mas): la de
+ * tools/data/streak_flame.json, la misma que la app, de STREAK_FLAME_W x STREAK_FLAME_H a STREAK_FLAME_SCALE. */
+lv_obj_t *toy_streak_flame_img(lv_obj_t *parent);
 
 #ifdef __cplusplus
 }

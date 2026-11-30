@@ -74,6 +74,7 @@
 #define FLAG_W        24  /* bandera de la pantallita: 24x16 dentro de su marco */
 #define FLAG_H        16
 #define HELP_D        28  /* «?» de arriba a la derecha */
+#define COUNTER_MIN_X 86  /* borde izquierdo del contador de corazones: la marca acaba en x 80 */
 /* Simbolo del calor: el termometro con ondas de la app (tools/gen_heat_icons.py) sobre el fondo de su
  * etiqueta, ambar calentando y verde estable */
 #define COL_HEAT_TINT   lv_color_hex(HEAT_BADGE_HEATING)
@@ -119,7 +120,7 @@ static bool s_awake_real; /* para restaurar al terminar el gesto */
 static hand_hold_t s_hh;
 static lv_obj_t *s_ring, *s_target, *s_lbl_hold, *s_name, *s_hearts[N_HEARTS];
 static lv_obj_t *s_thanks_img, *s_flag_badge, *s_flag_img, *s_help_btn;
-static lv_obj_t *s_hearts_btn, *s_hearts_lbl, *s_hearts_heart; /* contador de corazones arriba en el centro */
+static lv_obj_t *s_hearts_btn, *s_hearts_lbl, *s_hearts_flame; /* contador de corazones arriba en el centro */
 static int32_t s_ring_lap = -1; /* vuelta pintada; -1 = forzar colores */
 static bool s_super_sent; /* super corazon ya avisado en este gesto */
 static lv_timer_t *s_hb_timer; /* latido sonando tras tocar el icono del corazon */
@@ -865,12 +866,13 @@ static void hearts_counter_create(void)
     lv_obj_set_gesture_bubble(s_hearts_btn, false);
     lv_obj_add_event_cb(s_hearts_btn, hearts_counter_clicked, LV_EVENT_CLICKED, NULL);
     lv_obj_align(s_hearts_btn, LV_ALIGN_TOP_MID, 0, 5);
-    s_hearts_heart = toy_heart_img(s_hearts_btn, TOY_HEART_FULL, 2); /* 18x16; en racha, la llama encima */
+    toy_heart_img(s_hearts_btn, TOY_HEART_FULL, 2); /* 18x16 */
     s_hearts_lbl = lv_label_create(s_hearts_btn);
     lv_obj_set_style_text_font(s_hearts_lbl, &lv_font_title_16, 0);
     lv_obj_set_style_text_color(s_hearts_lbl, COL_INK, 0);
     lv_label_set_text(s_hearts_lbl, "0");
-    ui_streak_flame_init(s_scr, s_hearts_btn, s_hearts_heart); /* la llama animada, encima del corazon */
+    s_hearts_flame = toy_streak_flame_img(s_hearts_btn); /* 14x20, quieta: racha de 3 dias o mas */
+    lv_obj_set_hidden(s_hearts_flame, true);
 }
 
 /* Centro del contador en la pantalla (a donde vuelan los corazones de ui_reward_fx) */
@@ -903,9 +905,14 @@ static void hearts_counter_apply(void)
     char buf[12];
     snprintf(buf, sizeof(buf), "%u", (unsigned)ui_rewards()->balance); /* en la demo, el de la demo */
     label_set(s_hearts_lbl, buf);
-    /* en racha (3 dias o mas), la llama animada dentro del corazon (S, M o L); si no, el corazon solo. En la
-     * demo, sin hora: no */
-    ui_streak_flame_set_days(ui_streak_run());
+    /* en racha (3 dias o mas), la llama quieta a la derecha del numero; si no, corazon y numero. En la demo,
+     * sin hora: no */
+    lv_obj_set_hidden(s_hearts_flame, ui_streak_run() < UI_STREAK_FLAME_MIN);
+    /* centrado en la pantalla; si con 4 cifras y la llama tocara la marca (x 8..80), se aparta a la derecha
+     * (hasta el «?» quedan mas de 25 px) */
+    lv_obj_update_layout(s_hearts_btn);
+    int32_t dx = COUNTER_MIN_X - (240 - lv_obj_get_width(s_hearts_btn)) / 2;
+    lv_obj_align(s_hearts_btn, LV_ALIGN_TOP_MID, dx > 0 ? dx : 0, 5);
 }
 
 /* "Coge mi mano" late mientras hoy no le hayas dado la mano: un anillo coral sale del boton y se

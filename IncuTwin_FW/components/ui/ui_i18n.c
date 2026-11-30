@@ -275,8 +275,6 @@ static const char *const STRINGS[STR_COUNT][2] = {
     /* STR_STREAK_DOUBLE_ON */ { "¡En racha!\nTus corazones valen el doble", "On a roll!\nYour hearts count double" },
     /* STR_FX_SEAL        */ { "¡Sello nuevo!", "New stamp!" },
     /* STR_FX_COUNTRY     */ { "¡País nuevo!", "New country!" },
-    /* STR_STREAK_PLUS_DAY */ { "+1 día", "+1 day" },
-    /* STR_STREAK_LIT     */ { "¡En racha!", "On a streak!" },
 };
 
 /* Paises de la barra del pais (ISO 3166-1 alfa-2). Solo caracteres de las fuentes
