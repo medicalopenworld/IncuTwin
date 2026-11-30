@@ -109,11 +109,11 @@ static int cmd_goto(int argc, char **argv)
     return r ? 1 : 0;
 }
 
-/* fx sello <0-6> | fx pais <ISO>: la celebracion de un sello o un pais nuevo (no toca las recompensas) */
+/* fx sello <0-6> | fx pais <ISO> | fx racha <dias>: la celebracion de un sello o un pais nuevo (no toca las recompensas) */
 static int cmd_fx(int argc, char **argv)
 {
     if (argc < 3 || !ui_debug_fx(argv[1], argv[2])) {
-        printf("fx sello <0-6> | fx pais <ISO>\n");
+        printf("fx sello <0-6> | fx pais <ISO> | fx racha <dias>\n");
         return 1;
     }
     return 0;
@@ -371,7 +371,7 @@ void console_start(void)
           .func = cmd_nowifi },
         { .command = "ir", .help = "ir <inicio|avisos|tienda|corazones|camino|historial|ajustes|bebe|mapa|racha|listo|dedo|soltar|fin>: abre una pantalla o un paso del gesto (capturas)",
           .func = cmd_goto },
-        { .command = "fx", .help = "fx sello <0-6> | fx pais <ISO>: celebracion de un sello o un pais nuevo (sale con Inicio en reposo; no toca las recompensas)",
+        { .command = "fx", .help = "fx sello <0-6> | fx pais <ISO> | fx racha <dias>: celebracion de un sello o un pais nuevo, o salto de la llama del contador a esos dias (sale con Inicio en reposo; no toca las recompensas)",
           .func = cmd_fx },
         { .command = "unpair", .help = "borra el incubator_id local", .func = cmd_unpair },
         { .command = "reboot", .help = "reinicia el panel", .func = cmd_reboot },

@@ -94,8 +94,13 @@ app), sobre el fondo de su etiqueta: ámbar suave calentando y verde suave estab
 ni llama.
 
 ### Requirement: Llama de racha [manual]
-Con 3 días seguidos o más, el corazón del contador de Inicio SHALL llevar dentro una llamita ámbar
-(nunca roja); sin racha, el corazón solo. En la racha de Corazones, la llama de píxeles junto a «N días
+Con 3 días seguidos o más, el corazón del contador de Inicio SHALL llevar dentro una llama animada
+(fotogramas de `tools/data/streak_flame.json`, los mismos que la app; naranja con núcleo amarillo y
+contorno crema, nunca roja): S de 3 a 6 días, M de 7 a 13, L desde 14; sin racha, el corazón solo. SHALL
+titilar (4 fotogramas, ~140 ms con orden y tiempos algo irregulares, 300 ms en el horario nocturno) solo
+con Inicio a la vista y la pantalla encendida. Al subir la racha SHALL crecer a x1,4 y volver, con «+1
+día» que sube y se desvanece; al llegar a 3 SHALL encenderse de una chispa con «¡En racha!». El salto
+sale con Inicio en reposo y antes que la celebración de sellos y países. En la racha de Corazones, la llama de píxeles junto a «N días
 seguidos». La tarjeta de la racha SHALL explicar «Con 3 días seguidos, ¡todos tus
 corazones valen el doble!» y, en racha, «¡En racha! Tus corazones valen el doble». (Borrador: la regla
 del doble aún no está en `rewards`; no publicar la frase sin ella.)

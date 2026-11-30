@@ -7,6 +7,7 @@
 #include "esp_log.h"
 #include "fonts.h"
 #include "ui_theme.h"
+#include "assets_streak_flame.h"
 
 static const char *TAG = "toy";
 
@@ -117,14 +118,6 @@ void toy_segment(lv_obj_t *b, lv_obj_t *lbl, bool on)
 static const char *const GRID[8] = { "011000110", "111101111", "111111111", "111111111",
                                      "011111110", "001111100", "000111000", "000010000" };
 
-/* Llama dentro del corazon del contador en racha (7 x 10 a media celda: 10 de los 16 px del corazon de 18x16,
- * un 62 %): silueta clasica, naranja #F28C28 por fuera y nucleo amarillo #FFD45C, con un contorno crema de
- * 1 px para que se separe del coral. Nunca rojo. */
-static const char *const FLAME_IN[10] = { "...o...", "..oOo..", "..oOo..", ".oOOOo.", ".oOYOo.",
-                                          "oOOYOOo", "oOYYYOo", "oOYYYOo", ".oOYOo.", "..ooo.." };
-#define FLAME_IN_W 7
-#define FLAME_IN_H 10
-
 static bool cell_on(int x, int y) { return x >= 0 && x < 9 && y >= 0 && y < 8 && GRID[y][x] == '1'; }
 
 /* Contorno: celda encendida que toca una apagada en horizontal o vertical */
@@ -183,20 +176,6 @@ const lv_image_dsc_t *toy_heart_dsc(toy_heart_t kind, int32_t cell)
                 v = 0xFF000000u | ((uint32_t)c.red << 16) | ((uint32_t)c.green << 8) | c.blue;
             }
             px[y * w + x] = v;
-        }
-    }
-    if (kind == TOY_HEART_FLAME) { /* la llama a resolucion de media celda, centrada, de la fila 3 a la 12 */
-        int32_t f = cell / 2 > 0 ? cell / 2 : 1;
-        int32_t ox = (w - FLAME_IN_W * f + 1) / 2, oy = cell * 3 / 2;
-        for (int fy = 0; fy < FLAME_IN_H; fy++) {
-            for (int fx = 0; fx < FLAME_IN_W; fx++) {
-                char c = FLAME_IN[fy][fx];
-                if (c == '.') continue;
-                uint32_t v = c == 'O' ? 0xFFF28C28u : c == 'Y' ? 0xFFFFD45Cu : 0xFFFFF8ECu;
-                for (int32_t y = oy + fy * f; y < oy + (fy + 1) * f && y < h; y++) {
-                    for (int32_t x = ox + fx * f; x < ox + (fx + 1) * f && x < w; x++) px[y * w + x] = v;
-                }
-            }
         }
     }
     heart_cache_t *hc = &s_cache[s_cache_n++];
@@ -300,4 +279,48 @@ lv_obj_t *toy_flame_img(lv_obj_t *parent, int32_t cell)
     if (d->data) lv_image_set_src(i, d);
     lv_obj_set_clickable(i, false);
     return i;
+}
+
+/* ------------------------------------------------------- llama del contador */
+
+/* Capa de 18x16 (el corazon de celda 2) transparente con solo la llama del fotograma, para ir encima del
+ * corazon del contador (tools/data/streak_flame.json). size 0..2 = S, M, L; -1 = chispa. */
+const lv_image_dsc_t *toy_flame_layer_dsc(int size, int frame)
+{
+    enum { HW = 18, HH = 16 };
+    static lv_image_dsc_t s_sz[STREAK_FLAME_N_SIZES][4], s_spark[STREAK_FLAME_N_SPARK];
+    const streak_flame_frame_t *f;
+    lv_image_dsc_t *d;
+    if (size < 0) {
+        if (frame < 0 || frame >= STREAK_FLAME_N_SPARK) return NULL;
+        f = &STREAK_FLAME_SPARK[frame];
+        d = &s_spark[frame];
+    } else {
+        if (size >= STREAK_FLAME_N_SIZES || frame < 0 || frame >= STREAK_FLAME_SIZES[size].n || frame >= 4) return NULL;
+        f = &STREAK_FLAME_SIZES[size].frames[frame];
+        d = &s_sz[size][frame];
+    }
+    if (d->data) return d;
+    size_t bytes = (size_t)HW * HH * 4u;
+    uint32_t *px = heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM); /* fuera de la RAM interna, como los corazones */
+    if (!px) px = lv_malloc(bytes);
+    if (!px) return NULL;
+    memset(px, 0, bytes);
+    int32_t x0 = STREAK_FLAME_CENTER_X - (f->w - 1) / 2, y0 = STREAK_FLAME_BOTTOM_Y - f->h + 1;
+    for (int32_t j = 0; j < f->h; j++) {
+        for (int32_t i = 0; i < f->w; i++) {
+            char c = f->rows[j][i];
+            int32_t x = x0 + i, y = y0 + j;
+            if (c == '.' || x < 0 || x >= HW || y < 0 || y >= HH) continue;
+            px[y * HW + x] = c == 'O' ? STREAK_FLAME_COL_FLAME : c == 'Y' ? STREAK_FLAME_COL_CORE : STREAK_FLAME_COL_OUTLINE;
+        }
+    }
+    d->header.magic = LV_IMAGE_HEADER_MAGIC;
+    d->header.cf = LV_COLOR_FORMAT_ARGB8888;
+    d->header.w = HW;
+    d->header.h = HH;
+    d->header.stride = HW * 4u;
+    d->data_size = (uint32_t)bytes;
+    d->data = (const uint8_t *)px;
+    return d;
 }

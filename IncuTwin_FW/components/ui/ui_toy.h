@@ -48,7 +48,6 @@ typedef enum {
     TOY_HEART_SUPER,    /* dorado: super corazon */
     TOY_HEART_REST,     /* azul claro: dia sin bebes */
     TOY_HEART_WHITE,    /* blanco (sobre coral) */
-    TOY_HEART_FLAME,    /* coral con una llama naranja y amarilla dentro: el contador de Inicio en racha */
     TOY_HEART_COUNT
 } toy_heart_t;
 
@@ -62,6 +61,11 @@ lv_obj_t *toy_cart_img(lv_obj_t *parent, int32_t cell, lv_color_t col);
 /* Llama de pixeles de la racha (cuadricula 7 x 9): naranja con el centro ambar claro, nunca roja.
  * Sale junto al contador de corazones de Inicio y en la racha con 3 dias seguidos o mas. */
 lv_obj_t *toy_flame_img(lv_obj_t *parent, int32_t cell);
+
+/* Llama animada del contador de Inicio (tools/data/streak_flame.json): capa de 18x16 transparente con el
+ * fotograma `frame` del tamaño `size` (0 S, 1 M, 2 L; -1 la chispa que la enciende), para poner encima del
+ * corazon de celda 2. Hecha una vez y en cache. NULL si no existe. */
+const lv_image_dsc_t *toy_flame_layer_dsc(int size, int frame);
 
 #ifdef __cplusplus
 }

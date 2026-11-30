@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "esp_lvgl_port.h"
@@ -333,18 +334,25 @@ int ui_debug_goto(const char *where)
 
 static char s_fx_arg[3];
 static int s_fx_seal = -1;
+static int s_fx_days = -1;
 
 static void fx_async(void *arg)
 {
     (void)arg;
-    if (s_fx_seal >= 0) ui_reward_fx_seal((uint8_t)s_fx_seal);
+    if (s_fx_days > 0) ui_streak_flame_debug((uint16_t)s_fx_days);
+    else if (s_fx_seal >= 0) ui_reward_fx_seal((uint8_t)s_fx_seal);
     else ui_reward_fx_country(s_fx_arg);
 }
 
 bool ui_debug_fx(const char *kind, const char *arg)
 {
     if (!kind || !arg) return false;
-    if (strcmp(kind, "sello") == 0) {
+    s_fx_days = -1;
+    if (strcmp(kind, "racha") == 0) {
+        int n = atoi(arg);
+        if (n < 1 || n > 999) return false;
+        s_fx_days = n;
+    } else if (strcmp(kind, "sello") == 0) {
         int n = arg[0] - '0';
         if (arg[1] || n < 0 || n >= RW_SEAL_COUNT) return false;
         s_fx_seal = n;

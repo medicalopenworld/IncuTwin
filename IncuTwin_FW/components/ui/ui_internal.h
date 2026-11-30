@@ -124,6 +124,14 @@ bool ui_notice_showing(void);      /* la franja esta a la vista (o entrando o sa
 void ui_reward_fx_seal(uint8_t seal);      /* rw_seal_t */
 void ui_reward_fx_country(const char *iso); /* dos letras */
 void ui_reward_fx_poll(bool ready);         /* desde el refresco: ready = Inicio en reposo y sin nada encima */
+
+/* Llama de racha animada en el corazon del contador de Inicio (ui_streak_flame.c, tools/data/streak_flame.json) */
+void ui_streak_flame_init(lv_obj_t *scr, lv_obj_t *pill, lv_obj_t *heart);
+void ui_streak_flame_set_days(uint16_t days);           /* sin animacion: tamaño o sin llama */
+void ui_streak_flame_jump(uint16_t from, uint16_t to);  /* la racha ha subido: salto (o encenderse) en cuanto se pueda */
+bool ui_streak_flame_busy(void);                        /* salto pendiente o en pantalla: la celebracion espera */
+void ui_streak_flame_poll(bool visible, bool ready);     /* visible = contador a la vista; ready = Inicio en reposo */
+void ui_streak_flame_debug(uint16_t days);              /* consola `fx racha <dias>` */
 bool ui_reward_fx_active(void);   /* hay un dialogo u otro objeto visible en la capa superior */
 void ui_notice_poll(bool blocked);  /* desde refresh_cb: saca el siguiente si no hay nada que lo tape */
 

@@ -361,6 +361,7 @@ static void refresh_cb(lv_timer_t *t)
     if (do_rewards) { /* corazones, sellos o lo elegido */
         bool demo_before = ui_rewards_demo();
         uint8_t countries_before = ui_rewards()->n_countries;
+        uint16_t run_before = ui_streak_run();
         ui_rewards_refresh();
         ui_home_rewards_apply();
         ui_hearts_refresh();
@@ -372,6 +373,9 @@ static void refresh_cb(lv_timer_t *t)
         }
         const rw_state_t *r = ui_rewards();
         if (ui_rewards_demo() == demo_before) {
+            /* la racha ha subido (el primer «Coge mi manita» del dia): salto de la llama, antes que los sellos */
+            uint16_t run_after = ui_streak_run();
+            if (run_after > run_before) ui_streak_flame_jump(run_before, run_after);
             for (uint8_t i = countries_before; i < r->n_countries; i++) ui_reward_fx_country(r->passport[i].iso);
         }
         if (news.level_up || news.garland) {
@@ -391,9 +395,12 @@ static void refresh_cb(lv_timer_t *t)
     if (notices) ui_notice_push(notices, notice_sex);
     /* celebracion de sellos y paises: solo con Inicio (el bebe, no Corazones) en reposo, nunca a mitad
      * de «Coge mi manita» ni en su agradecimiento, ni con la franja, un dialogo o el teclado abiertos */
-    bool fx_ready = lv_screen_active() == s_scr_home && !s_hearts_on && ui_home_gesture_idle() &&
-                    !ui_home_overlay_active() && !ui_name_open() && !ui_notice_showing() &&
-                    (ui_reward_fx_active() || !ui_notice_layer_busy());
+    bool home_on = lv_screen_active() == s_scr_home && !s_hearts_on;
+    bool home_idle = home_on && ui_home_gesture_idle() && !ui_home_overlay_active() && !ui_name_open() &&
+                     !ui_notice_showing();
+    /* llama del contador: parpadea con el contador a la vista; su salto, con Inicio en reposo y lo primero */
+    ui_streak_flame_poll(home_on && !ui_home_overlay_active(), home_idle && !ui_reward_fx_active() && !ui_notice_layer_busy());
+    bool fx_ready = home_idle && !ui_streak_flame_busy() && (ui_reward_fx_active() || !ui_notice_layer_busy());
     ui_reward_fx_poll(fx_ready);
     ui_notice_poll(notice_blocked()); /* tras ui_home_apply: overlay_active ya esta al dia */
 }

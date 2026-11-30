@@ -865,11 +865,12 @@ static void hearts_counter_create(void)
     lv_obj_set_gesture_bubble(s_hearts_btn, false);
     lv_obj_add_event_cb(s_hearts_btn, hearts_counter_clicked, LV_EVENT_CLICKED, NULL);
     lv_obj_align(s_hearts_btn, LV_ALIGN_TOP_MID, 0, 5);
-    s_hearts_heart = toy_heart_img(s_hearts_btn, TOY_HEART_FULL, 2); /* 18x16; en racha, con la llama dentro */
+    s_hearts_heart = toy_heart_img(s_hearts_btn, TOY_HEART_FULL, 2); /* 18x16; en racha, la llama encima */
     s_hearts_lbl = lv_label_create(s_hearts_btn);
     lv_obj_set_style_text_font(s_hearts_lbl, &lv_font_title_16, 0);
     lv_obj_set_style_text_color(s_hearts_lbl, COL_INK, 0);
     lv_label_set_text(s_hearts_lbl, "0");
+    ui_streak_flame_init(s_scr, s_hearts_btn, s_hearts_heart); /* la llama animada, encima del corazon */
 }
 
 /* Centro del contador en la pantalla (a donde vuelan los corazones de ui_reward_fx) */
@@ -902,9 +903,9 @@ static void hearts_counter_apply(void)
     char buf[12];
     snprintf(buf, sizeof(buf), "%u", (unsigned)ui_rewards()->balance); /* en la demo, el de la demo */
     label_set(s_hearts_lbl, buf);
-    /* en racha (3 dias o mas), la llama dentro del corazon; si no, el corazon solo. En la demo, sin hora: no */
-    const lv_image_dsc_t *h = toy_heart_dsc(ui_streak_run() >= UI_STREAK_FLAME_MIN ? TOY_HEART_FLAME : TOY_HEART_FULL, 2);
-    if (h && lv_image_get_src(s_hearts_heart) != h) lv_image_set_src(s_hearts_heart, h);
+    /* en racha (3 dias o mas), la llama animada dentro del corazon (S, M o L); si no, el corazon solo. En la
+     * demo, sin hora: no */
+    ui_streak_flame_set_days(ui_streak_run());
 }
 
 /* "Coge mi mano" late mientras hoy no le hayas dado la mano: un anillo coral sale del boton y se
