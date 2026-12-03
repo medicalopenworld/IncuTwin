@@ -5,6 +5,7 @@
 #include <string.h>
 #include <time.h>
 
+#include "accompany.h"
 #include "app_events.h"
 #include "board.h"
 #include "demo_mode.h"
@@ -33,6 +34,8 @@ static int cmd_info(int argc, char **argv)
            identity_has_factory_nvs() ? "si" : "no");
     printf("mqtt user  %s\n", identity_has_creds() ? identity_mqtt_user() : "(sin credenciales)");
     printf("incubator  %s\n", s.link.paired ? s.link.incubator_id : "-");
+    printf("acompanar  %s%s\n", accompany_enabled() ? "si" : "no",
+           accompany_showcase() ? " (unidad de muestra: siempre con bebe)" : "");
     printf("fw         %s  slot %s\n", esp_app_get_description()->version, run ? run->label : "?");
     printf("wifi       %s rssi %d ip %s\n", s.link.wifi ? "si" : "no", s.link.rssi, s.link.ip);
     printf("broker     %s%s%s\n", s.link.broker_connected ? "conectado" : "desconectado",
@@ -173,6 +176,20 @@ static int cmd_demo(int argc, char **argv)
         return 1;
     }
     demo_mode_button(strcmp(argv[1], "on") == 0); /* como el boton: primer escenario y pitido */
+    return 0;
+}
+
+static int cmd_showcase(int argc, char **argv)
+{
+    if (argc < 2) {
+        printf("muestra %s\n", accompany_showcase() ? "on" : "off");
+        return 0;
+    }
+    if (strcmp(argv[1], "on") && strcmp(argv[1], "off")) {
+        printf("muestra on|off\n");
+        return 1;
+    }
+    accompany_set_showcase(strcmp(argv[1], "on") == 0);
     return 0;
 }
 
@@ -354,6 +371,9 @@ void console_start(void)
         { .command = "tel", .help = "telemetria: gen, boot_n, next_seq, pending, lost, lote en vuelo y pila", .func = cmd_tel },
         { .command = "rewards", .help = "corazones, racha, sellos, pasaporte y tienda; `rewards fecha <mes> <dia>` fuerza la fecha de Navidad (0 = la de verdad); `rewards comprar <id>` y `rewards nivel <0-4>` solo en la demo", .func = cmd_rewards },
         { .command = "demo", .help = "demo on|off: como 2 s del boton BOOT", .func = cmd_demo },
+        { .command = "muestra", .help = "muestra [on|off]: unidad de muestra en Acompañar; si el bebe sale, salta en el acto a "
+                                        "otra IncuNest con bebe (se guarda)",
+          .func = cmd_showcase },
         { .command = "pantalla", .help = "captura de la pantalla (para tools/screenshot.py)", .func = cmd_screen },
 #if CONFIG_INCUTWIN_DEBUG_TOUCH
         { .command = "toque", .help = "toque <x0> <y0> <x1> <y1> <ms> [vueltas]: SOLO PRUEBAS (demo), un dedo de mentira "

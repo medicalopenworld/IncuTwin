@@ -25,6 +25,11 @@ void accompany_current(char out[17]);
  * Al encender empieza buscando (conserva el historial). */
 void accompany_set_enabled(bool on);
 
+/* Unidad de muestra (para enseñar): si el bebe de la actual sale, la IncuNest se apaga o se va a
+ * casa, salta en el acto a otra con bebe. Se guarda en NVS (acc/showcase); se pone por consola. */
+bool accompany_showcase(void);
+void accompany_set_showcase(bool on);
+
 /* Estado de cualquier incubators/<id>/state (solo con el modo encendido). */
 void accompany_ingest(const char *json, size_t len);
 

@@ -103,6 +103,23 @@ arranque.
 - **THEN** al conectar con hora SNTP elige otra a los 30 min, no a las 2 h; si estuvo apagado más de
   2 h, la elige al conectar
 
+### Requirement: Unidad de muestra [test-unity]
+Una IncuTwin que se usa para enseñar SHALL poder marcarse como unidad de muestra (consola
+`muestra on|off`, guardado en NVS `acc/showcase`; por defecto apagado). Con la marca, en Acompañar,
+si la IncuNest actual deja de tener bebé (libre, desconectada, sin estado tras los retenidos) o pasa a
+`baby = "home"`, el panel SHALL elegir otra IncuNest con bebé en el acto, sin las 2 h de fin de
+estancia ni la despedida. Sigue sin elegir nunca una de España ni sin país. Si no hay ninguna con
+bebé, busca y elige la primera que llegue. Encender la marca en fin de estancia o en la despedida
+SHALL buscar otra en el siguiente segundo.
+
+#### Scenario: Sacan al bebé
+- **WHEN** una unidad de muestra acompaña a 353, hay bebé en 297 y 353 queda libre
+- **THEN** pasa a 297 en el acto
+
+#### Scenario: Se va a casa en una unidad de muestra
+- **WHEN** 353 publica `baby: "home"` y hay bebé en 297
+- **THEN** pasa a 297 sin la pantalla de despedida
+
 ### Requirement: Tiempo acompañado [test-unity]
 El panel SHALL sumar 1 s por segundo a la IncuNest actual solo si hoy se ha completado
 "Coge mi mano" con este bebé y el bebé está a la vista. El historial SHALL guardar hasta 32

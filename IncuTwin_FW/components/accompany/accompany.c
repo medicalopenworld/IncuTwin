@@ -27,6 +27,7 @@ static const char *TAG = "acc";
 #define KEY_MODE       "acc_mode"
 #define KEY_STATE      "state"
 #define KEY_ENDING     "ending_at" /* hora real (unix, s) en que empezo el fin de estancia actual */
+#define KEY_SHOWCASE   "showcase"  /* 1 = unidad de muestra (acc_t.showcase) */
 
 typedef struct {
     uint16_t len;
@@ -36,6 +37,7 @@ typedef struct {
 static SemaphoreHandle_t s_mutex;
 static bool s_enabled;
 static bool s_started;
+static bool s_showcase; /* unidad de muestra: se vuelve a poner en s_acc tras cada init/restore */
 static acc_t s_acc;
 static stored_t *s_store; /* ACC_MAX_INC entradas en PSRAM, mismo indice que s_acc.seen */
 
@@ -276,6 +278,9 @@ void accompany_init(void)
     } else {
         acc_init(&s_acc, seed);
     }
+    uint8_t sc = 0;
+    s_showcase = storage_get_u8(STORAGE_NS_ACC, KEY_SHOWCASE, &sc) && sc == 1;
+    acc_set_showcase(&s_acc, s_showcase);
     uint32_t ending_at = 0;
     s_ending_stored = storage_get_u32(STORAGE_NS_ACC, KEY_ENDING, &ending_at);
     if (s_ending_stored && acc_phase(&s_acc) == TWIN_ACC_ENDING) s_resume_at = ending_at;
@@ -285,9 +290,9 @@ void accompany_init(void)
     tel_acc_remember((int)acc_phase(&s_acc), acc_current(&s_acc)); /* sin evento al arrancar */
     s_store = heap_caps_calloc(ACC_MAX_INC, sizeof(stored_t), MALLOC_CAP_SPIRAM);
     if (!s_store) ESP_LOGE(TAG, "sin PSRAM para los estados de las IncuNest");
-    ESP_LOGI(TAG, "modo acompañar %s (fase %d, actual '%s', %u IncuNest en el historial)",
-             s_enabled ? "ENCENDIDO" : "apagado", acc_phase(&s_acc), acc_current(&s_acc),
-             (unsigned)s_acc.p.n_hist);
+    ESP_LOGI(TAG, "modo acompañar %s%s (fase %d, actual '%s', %u IncuNest en el historial)",
+             s_enabled ? "ENCENDIDO" : "apagado", s_showcase ? " (unidad de muestra)" : "",
+             acc_phase(&s_acc), acc_current(&s_acc), (unsigned)s_acc.p.n_hist);
 }
 
 void accompany_start(void)
@@ -327,6 +332,7 @@ void accompany_set_enabled(bool on)
         p.phase = TWIN_ACC_SEARCHING;
         p.engaged = 0;
         acc_restore(&s_acc, &p, s_acc.seed, now_s());
+        acc_set_showcase(&s_acc, s_showcase);
         acc_hold_pick(&s_acc, now_s() + PICK_WAIT_S);
         save_locked();
         twin_model_set_pairing("");
@@ -337,6 +343,19 @@ void accompany_set_enabled(bool on)
         ESP_LOGI(TAG, "modo acompañar apagado");
     }
     publish_ui_locked();
+    UNLOCK();
+}
+
+bool accompany_showcase(void) { return s_showcase; }
+
+void accompany_set_showcase(bool on)
+{
+    LOCK();
+    bool ok = on ? storage_set_u8(STORAGE_NS_ACC, KEY_SHOWCASE, 1) : storage_erase_key(STORAGE_NS_ACC, KEY_SHOWCASE);
+    if (!ok) ESP_LOGW(TAG, "no se pudo guardar el modo muestra");
+    s_showcase = on;
+    acc_set_showcase(&s_acc, on);
+    ESP_LOGI(TAG, "unidad de muestra %s", on ? "ENCENDIDA: siempre con un bebe" : "apagada");
     UNLOCK();
 }
 

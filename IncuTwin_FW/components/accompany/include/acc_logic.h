@@ -72,12 +72,19 @@ typedef struct {
     uint32_t ending_since;  /* s; entrada en TWIN_ACC_ENDING */
     uint32_t pick_after;    /* s; no elegir antes (dejar llegar todos los retenidos) */
     uint32_t unsaved_s;     /* segundos contados desde el ultimo guardado */
+    /* Unidad de muestra (para enseñar): siempre con un bebe a la vista. Si el de la actual sale,
+     * la IncuNest se apaga o se va a casa, se busca otro en el acto (sin las 2 h de fin de
+     * estancia ni la despedida). No va en acc_persist_t: lo pone el pegamento tras init/restore. */
+    bool showcase;
 } acc_t;
 
 uint32_t acc_hash(const char *s); /* FNV-1a de 32 bits */
 
 /* Estado inicial (buscando, historial vacio). */
 void acc_init(acc_t *a, uint32_t seed);
+/* Modo muestra (ver acc_t.showcase). Si la actual ya estaba en fin de estancia o despedida, el
+ * siguiente acc_tick busca otra. */
+void acc_set_showcase(acc_t *a, bool on);
 /* Recupera lo guardado; si no es valido, acc_init. */
 void acc_restore(acc_t *a, const acc_persist_t *p, uint32_t seed, uint32_t now_s);
 /* No elegir hasta now_s >= until_s (al conectar llegan de golpe los retenidos). */

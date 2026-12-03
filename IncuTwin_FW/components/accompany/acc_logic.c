@@ -54,6 +54,8 @@ void acc_restore(acc_t *a, const acc_persist_t *p, uint32_t seed, uint32_t now_s
 
 void acc_hold_pick(acc_t *a, uint32_t until_s) { a->pick_after = until_s; }
 
+void acc_set_showcase(acc_t *a, bool on) { a->showcase = on; }
+
 uint32_t acc_ending_elapsed(const acc_t *a, uint32_t now_s)
 {
     return a->p.phase == TWIN_ACC_ENDING ? since(now_s, a->ending_since) : 0;
@@ -214,7 +216,9 @@ uint32_t acc_seen_update(acc_t *a, const char *id, bool present, bool home, uint
         case TWIN_ACC_WAITING:
         case TWIN_ACC_WITH:
         case TWIN_ACC_ENDING:
-            if (home) {
+            if (a->showcase && (home || !present)) {
+                r |= search(a, now_s); /* muestra: otro bebe ya, sin fin de estancia ni despedida */
+            } else if (home) {
                 a->p.phase = TWIN_ACC_FAREWELL;
                 a->p.farewell_day = ACC_NO_DAY; /* lo fija el siguiente tick */
                 r |= ACC_R_PHASE | ACC_R_SAVE;
@@ -321,9 +325,13 @@ uint32_t acc_tick(acc_t *a, uint32_t now_s, int32_t day, int hour, bool shown)
         if (since(now_s, a->pick_after) <= 0x7fffffffu) r |= pick(a);
         break;
     case TWIN_ACC_ENDING:
-        if (since(now_s, a->ending_since) >= ACC_ENDING_S) r |= search(a, now_s);
+        if (a->showcase || since(now_s, a->ending_since) >= ACC_ENDING_S) r |= search(a, now_s);
         break;
     case TWIN_ACC_FAREWELL:
+        if (a->showcase) {
+            r |= search(a, now_s);
+            break;
+        }
         if (day == ACC_NO_DAY) break;
         if (a->p.farewell_day == ACC_NO_DAY) {
             a->p.farewell_day = day;

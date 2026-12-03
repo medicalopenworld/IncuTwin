@@ -557,3 +557,91 @@ TEST_CASE("acc: restaurar lo guardado; basura = estado inicial", "[acc]")
     acc_restore(&a, &p, 7, 100);
     TEST_ASSERT_EQUAL(TWIN_ACC_SEARCHING, acc_phase(&a));
 }
+
+/* ------------------------------------------------------ unidad de muestra */
+
+static void showcase(void)
+{
+    fresh();
+    acc_set_showcase(&a, true);
+}
+
+TEST_CASE("acc muestra: el bebe sale y salta en el acto a otro", "[acc]")
+{
+    showcase();
+    baby("353", 0);
+    acc_gesture(&a, DAY);
+    baby("297", 0);
+    uint32_t r = acc_seen_update(&a, "353", false, false, 1000); /* sacan al bebe */
+    TEST_ASSERT_TRUE(r & ACC_R_SWITCH);
+    TEST_ASSERT_EQUAL_STRING("297", acc_current(&a));
+    TEST_ASSERT_EQUAL(TWIN_ACC_WAITING, acc_phase(&a));
+}
+
+TEST_CASE("acc muestra: se va a casa, sin despedida", "[acc]")
+{
+    showcase();
+    baby("353", 0);
+    baby("297", 0);
+    uint32_t r = acc_seen_update(&a, "353", false, true, 100);
+    TEST_ASSERT_TRUE(r & ACC_R_SWITCH);
+    TEST_ASSERT_EQUAL_STRING("297", acc_current(&a));
+}
+
+TEST_CASE("acc muestra: sin otro bebe busca y elige al primero que llegue", "[acc]")
+{
+    showcase();
+    baby("353", 0);
+    free_("353", 100);
+    TEST_ASSERT_EQUAL(TWIN_ACC_SEARCHING, acc_phase(&a));
+    TEST_ASSERT_EQUAL_STRING("", acc_current(&a));
+    baby("353", 200); /* el mismo, si vuelve, tambien vale */
+    TEST_ASSERT_EQUAL_STRING("353", acc_current(&a));
+    baby("297", 300);
+    free_("353", 400);
+    TEST_ASSERT_EQUAL_STRING("297", acc_current(&a));
+}
+
+TEST_CASE("acc muestra: nunca elige España", "[acc]")
+{
+    showcase();
+    baby("353", 0);
+    acc_exclude(&a, "ES1", 0); /* el pegamento la excluye por el pais antes de verla */
+    free_("353", 100);
+    TEST_ASSERT_EQUAL_STRING("", acc_current(&a));
+}
+
+TEST_CASE("acc muestra: al encenderla sale del fin de estancia y de la despedida", "[acc]")
+{
+    fresh();
+    baby("353", 0);
+    baby("297", 0);
+    free_("353", 100);
+    TEST_ASSERT_EQUAL(TWIN_ACC_ENDING, acc_phase(&a));
+    acc_set_showcase(&a, true);
+    acc_tick(&a, 101, DAY, 12, false);
+    TEST_ASSERT_EQUAL_STRING("297", acc_current(&a));
+
+    fresh();
+    baby("353", 0);
+    baby("297", 0);
+    acc_seen_update(&a, "353", false, true, 100);
+    TEST_ASSERT_EQUAL(TWIN_ACC_FAREWELL, acc_phase(&a));
+    acc_set_showcase(&a, true);
+    acc_tick(&a, 101, ACC_NO_DAY, -1, false); /* aunque no haya hora */
+    TEST_ASSERT_EQUAL_STRING("297", acc_current(&a));
+}
+
+TEST_CASE("acc muestra: la actual no llega tras reiniciar, otra en el acto", "[acc]")
+{
+    fresh();
+    baby("TEST-x", 0);
+    acc_persist_t p = a.p;
+    acc_restore(&a, &p, 7, 100);
+    acc_set_showcase(&a, true);
+    acc_hold_pick(&a, 105);
+    baby("297", 101);
+    acc_tick(&a, 105, DAY, 10, false);
+    TEST_ASSERT_EQUAL_STRING("297", acc_current(&a));
+    TEST_ASSERT_EQUAL(TWIN_ACC_WAITING, acc_phase(&a));
+}
