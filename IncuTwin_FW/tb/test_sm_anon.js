@@ -216,4 +216,34 @@ assert.strictEqual(a.st.in_since, before.since);
 assert.strictEqual(a.attrs.itw_baby_alias, before.alias);
 assert.strictEqual(a.panel.baby, 'in');
 
+// 13) estancia que empezó sin registro y se registró después (conserva su stay_id SN:0-<epoch>):
+// al reabrirse dentro de 24 h sigue siendo la misma, no pasa a llamarse SN:<baby_seq>
+a = incubator('327', IDLE).care();
+const adopted = { stay: a.st.stay_id, alias: a.attrs.itw_baby_alias, sex: a.broker.sex };
+assert.ok(ANON.test(adopted.stay));
+a.step({ baby_seq: 4, baby_admission_epoch: Math.floor(a.t / 1000) }, 'POST_ATTRIBUTES_REQUEST');
+a.care();
+assert.strictEqual(a.st.stay_seq, 4, 'la estancia adopta el baby_seq');
+assert.strictEqual(a.st.stay_id, adopted.stay);
+a.idleOut(120);
+assert.strictEqual(a.st.out_stay_id, adopted.stay);
+a.care(3 * H);
+assert.deepStrictEqual(a.stayEvents, ['baby_back'], 'registrada: se reabre dentro de 24 h');
+assert.strictEqual(a.events[0].stay_id, adopted.stay, 'baby_back lleva el stay_id de la estancia que vuelve');
+assert.strictEqual(a.st.stay_id, adopted.stay, 'mismo stay_id al reabrir');
+assert.strictEqual(a.broker.stay_id, adopted.stay, 'el panel sigue con la misma estancia');
+assert.deepStrictEqual([a.attrs.itw_baby_alias, a.broker.sex], [adopted.alias, adopted.sex], 'misma identidad');
+assert.strictEqual(a.events[0].payload.alias, adopted.alias);
+// pasadas 24 h ya es un ingreso: estancia nueva, con el stay_id del registro
+a.idleOut(120);
+a.care(24 * H);
+assert.deepStrictEqual(a.stayEvents, ['baby_in']);
+assert.strictEqual(a.st.stay_id, '327:4');
+// un estado guardado antes de existir out_stay_id reabre con SN:<baby_seq>, como hasta ahora
+a.idleOut(120);
+const old = JSON.parse(a.state); delete old.out_stay_id; a.state = JSON.stringify(old);
+a.care(3 * H);
+assert.deepStrictEqual(a.stayEvents, ['baby_back']);
+assert.strictEqual(a.st.stay_id, '327:4');
+
 console.log('test_sm_anon OK');

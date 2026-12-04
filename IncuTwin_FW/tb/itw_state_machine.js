@@ -118,8 +118,10 @@ function openStay(seq, ts) {
   var reopen = !!(reopenMs > 0 && st.out_seq === seq && st.out_since && (t - st.out_since) < reopenMs);
   if (!reopen) { st.thermo_min = 0; st.photo_min = 0; st.kangaroo_count = 0; }
   st.stay_seq = seq; st.baby_state = 'in'; st.out_home = false;
-  if (seq > 0) st.stay_id = incubator + ':' + seq;
-  else st.stay_id = (reopen && st.out_stay_id) ? st.out_stay_id : incubator + ':0-' + Math.floor(t / 1000);
+  // Al reabrir vuelve la estancia que se cerró, con su stay_id: una que empezó sin registro y se
+  // registró después sigue siendo SN:0-<epoch>, no pasa a SN:<baby_seq> (sería otro bebé para el panel).
+  if (reopen && st.out_stay_id) { st.stay_id = st.out_stay_id; }
+  else { st.stay_id = seq > 0 ? incubator + ':' + seq : incubator + ':0-' + Math.floor(t / 1000); }
   st.in_since = reopen && st.in_since ? st.in_since : t; st.idle_since = null; st.parents_since = null;
   syncIdentity();  // antes de emitir: baby_in ya lleva apodo y sexo
   var p = idPayload(tx());

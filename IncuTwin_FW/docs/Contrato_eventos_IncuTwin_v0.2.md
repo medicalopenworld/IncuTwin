@@ -219,7 +219,7 @@ out  ──[baby_seq = 0 ∧ care_active en < T_reopen_anon]────▶ in  
 
 **Estancias sin registro.** Muchas IncuNest no registran al bebé (`baby_seq = 0`). Con calor o fototerapia se abre igualmente una estancia, sin nombre, peso ni días, con `stay_id = SN:0-<epoch de apertura>`. No tiene alta ni canguro (esos eventos llevan un `baby_seq`): se cierra con `session_ended` tras `T_idle` sin cuidados.
 
-**Reapertura.** Reabrir es seguir con la misma estancia: mismo `stay_id`, misma identidad (§3.4.1), mismos contadores y `baby_back` en lugar de `baby_in`. Con registro se reabre si vuelve el cuidado con el mismo `baby_seq` en menos de 24 h, porque el mismo número es el mismo bebé. **Sin registro no se reabre**: todas las estancias llevan seq 0, así que el número no dice quién es, y el siguiente cuidado puede ser de otro bebé. Una estancia sin registro cerrada se queda cerrada y el siguiente cuidado abre otra (`baby_in`, `stay_id` nuevo, identidad nueva, contadores a cero). El server attribute `itw_t_reopen_anon_min` (`T_reopen_anon`, en minutos; por defecto 0 = nunca) da una ventana de reapertura por incubadora, para quien prefiera que un bebé que vuelve poco después del cierre siga siendo el mismo, a cambio de que dos bebés distintos dentro de esa ventana se cuenten como uno.
+**Reapertura.** Reabrir es seguir con la misma estancia: mismo `stay_id`, misma identidad (§3.4.1), mismos contadores y `baby_back` en lugar de `baby_in`. Con registro se reabre si vuelve el cuidado con el mismo `baby_seq` en menos de 24 h, porque el mismo número es el mismo bebé. El `stay_id` que vuelve es el de la estancia que se cerró: una que empezó sin registro y se registró después se reabre con su `SN:0-<epoch>`, no con `SN:N`. Pasadas las 24 h ya es un ingreso, con `stay_id = SN:N`. **Sin registro no se reabre**: todas las estancias llevan seq 0, así que el número no dice quién es, y el siguiente cuidado puede ser de otro bebé. Una estancia sin registro cerrada se queda cerrada y el siguiente cuidado abre otra (`baby_in`, `stay_id` nuevo, identidad nueva, contadores a cero). El server attribute `itw_t_reopen_anon_min` (`T_reopen_anon`, en minutos; por defecto 0 = nunca) da una ventana de reapertura por incubadora, para quien prefiera que un bebé que vuelve poco después del cierre siga siendo el mismo, a cambio de que dos bebés distintos dentro de esa ventana se cuenten como uno.
 
 | Evento | Disparo | `payload` |
 |---|---|---|
@@ -253,7 +253,7 @@ Todo bebé que se muestra (`in`, `parents` o recién ido a casa) lleva un **nomb
 | Vuelve del canguro | No | `baby_back` |
 | Se reabre el mismo `baby_seq` (alta por error, o sesión cerrada por `T_idle`) | No: es el mismo perfil | `baby_back` / `baby_in` |
 | Sin registro: vuelve el cuidado tras cerrarse la estancia (`T_idle`) | **Sí**: no hay perfil que diga que es el mismo (salvo dentro de `itw_t_reopen_anon_min`, por defecto 0) | `baby_in` |
-| Estancia sin registro y la enfermera registra al bebé con la terapia en marcha | No: adopta el `baby_seq` y conserva el `stay_id` | — |
+| Estancia sin registro y la enfermera registra al bebé con la terapia en marcha | No: adopta el `baby_seq` y conserva el `stay_id`, también si se cierra y se reabre en menos de 24 h | — |
 | Corte de red, `incubator_offline/online`, cambio de tratamiento | No | — |
 | Reinicio de un panel, de TB, o pérdida de `itw_state` | No (ver "azar" abajo) | — |
 | Perfil creado en el asistente pero sin encender terapia | No hay bebé todavía | — |
