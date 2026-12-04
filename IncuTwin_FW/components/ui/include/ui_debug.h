@@ -40,6 +40,10 @@ bool ui_debug_touch(int x0, int y0, int x1, int y1, int ms, int laps);
  * 0 si va; 1 si no entiende el destino; 2 si la pantalla esta ocupada. */
 int ui_debug_goto(const char *where);
 
+/* Encola la celebracion de un sello (`sello <0-6>`) o de un pais nuevo (`pais <ISO>`), como si se
+ * acabara de ganar (sin tocar las recompensas): sale con Inicio en reposo. false si no entiende. */
+bool ui_debug_fx(const char *kind, const char *arg);
+
 #ifdef __cplusplus
 }
 #endif

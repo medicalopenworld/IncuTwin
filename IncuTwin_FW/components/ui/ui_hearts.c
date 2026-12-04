@@ -1,7 +1,8 @@
 /* Pantalla Corazones (spec twin-display "Pantalla Corazones", spec rewards): todo lo que se gana
- * acompañando, en una lista con scroll:
- *   la tienda: una tarjeta que abre la pantalla Tienda (ui_shop.c), lo primero
- *   saldo y nivel (con lo que falta para el siguiente)
+ * acompañando, en una lista con scroll. Se abre tocando el contador de corazones de arriba de Inicio
+ * (desde la 2.1.0, como la app) y vuelve con «‹»; la Tienda y «Una IncuNest con tu nombre» estan en
+ * la pestaña del centro de la barra (ui_shop.c).
+ *   saldo y nivel (con lo que falta para el siguiente; tocarlo abre «Tu camino»)
  *   tu racha: la semana (lunes a domingo) y los dias seguidos, con los abrazos guardados
  *   sellos: los siete; tocar uno dice que es y como se consigue
  *   pasaporte: la bandera de cada pais (corazon dorado si un bebe de alli se fue a casa)
@@ -247,6 +248,7 @@ static void streak_card(const rw_state_t *r)
     unsigned run = (gap == 0 || gap == 1) ? r->streak : 0;
     snprintf(buf, sizeof(buf), tr(STR_HEARTS_STREAK), run);
     label(line, buf, &lv_font_es_14, COL_INK);
+    if (run >= UI_STREAK_FLAME_MIN) toy_flame_img(line, 2); /* en racha: la llama de pixeles */
     for (int i = 0; i < r->saved; i++) heart_img(line, TOY_HEART_REST, 2); /* abrazos guardados */
 }
 
@@ -302,70 +304,10 @@ static void passport_card(const rw_state_t *r)
     }
 }
 
-/* La tienda: una tarjeta que la abre */
-static void shop_clicked(lv_event_t *e)
+static void back_clicked(lv_event_t *e)
 {
     (void)e;
-    ui_shop_open();
-}
-
-static void shop_card(void)
-{
-    lv_obj_t *row = lv_obj_create(s_list);
-    lv_obj_set_size(row, ROW_W, LV_SIZE_CONTENT);
-    toy_box(row, TOY_R_CARD, TOY_SHADOW_M); /* se hunde al pulsarla */
-    lv_obj_set_style_pad_ver(row, 8, 0);
-    lv_obj_set_style_pad_hor(row, 10, 0);
-    lv_obj_set_style_pad_column(row, 8, 0);
-    lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
-    lv_obj_set_flex_align(row, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_scrollable(row, false);
-    lv_obj_add_flag(row, UI_FLAG_CLICK_SOUND);
-    lv_obj_add_event_cb(row, shop_clicked, LV_EVENT_SHORT_CLICKED, NULL);
-    lv_obj_t *col = box(row, LV_FLEX_FLOW_COLUMN);
-    lv_obj_set_flex_grow(col, 1);
-    lv_obj_set_height(col, LV_SIZE_CONTENT);
-    label(col, tr(STR_SHOP), &lv_font_title_16, COL_INK);
-    lv_obj_set_style_pad_row(col, 1, 0);
-    label(col, tr(STR_SHOP_ENTRY), &lv_font_es_12, COL_MUTED);
-    label(row, LV_SYMBOL_RIGHT, &lv_font_es_16, COL_INK);
-}
-
-/* «Una IncuNest con tu nombre» (el canje especial), debajo de la tienda */
-static void special_clicked(lv_event_t *e)
-{
-    (void)e;
-    ui_shop_special_clicked();
-}
-
-static void special_card(const rw_state_t *r)
-{
-    bool own = r->unlocked & RW_BIT(RW_ITEM_NAMED_INCUNEST);
-    lv_obj_t *row = lv_obj_create(s_list);
-    lv_obj_set_size(row, ROW_W, LV_SIZE_CONTENT);
-    toy_box(row, TOY_R_CARD, TOY_SHADOW_M);
-    lv_obj_set_style_pad_ver(row, 6, 0);
-    lv_obj_set_style_pad_hor(row, 8, 0);
-    lv_obj_set_style_pad_column(row, 8, 0);
-    lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
-    lv_obj_set_flex_align(row, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_scrollable(row, false);
-    lv_obj_add_flag(row, UI_FLAG_CLICK_SOUND);
-    lv_obj_add_event_cb(row, special_clicked, LV_EVENT_SHORT_CLICKED, NULL);
-    lv_obj_t *n = lv_image_create(row);
-    lv_image_set_src(n, &img_incunest_28);
-    lv_obj_set_clickable(n, false);
-    lv_obj_t *name = label(row, ui_item_name(RW_ITEM_NAMED_INCUNEST), &lv_font_title_14, COL_INK);
-    lv_label_set_long_mode(name, LV_LABEL_LONG_MODE_WRAP);
-    lv_obj_set_flex_grow(name, 1);
-    if (own) {
-        label(row, tr(STR_REDEEMED), &lv_font_es_14, COL_OK);
-    } else {
-        heart_img(row, TOY_HEART_FULL, 2);
-        char buf[8];
-        snprintf(buf, sizeof(buf), "%u", (unsigned)rw_price(RW_ITEM_NAMED_INCUNEST));
-        label(row, buf, &lv_font_es_14, r->balance >= rw_price(RW_ITEM_NAMED_INCUNEST) ? COL_CORAL_INK : COL_MUTED);
-    }
+    ui_go(UI_TAB_HOME);
 }
 
 /* ----------------------------------------------------------------- build */
@@ -376,12 +318,22 @@ lv_obj_t *ui_hearts_create(void)
     lv_obj_set_style_bg_color(s_scr, COL_BG, 0);
     lv_obj_set_scrollable(s_scr, false);
 
+    /* volver a Inicio: chevron en un circulo de juguete, como el de la Tienda */
+    lv_obj_t *back = lv_button_create(s_scr);
+    lv_obj_set_size(back, 30, 30);
+    lv_obj_set_pos(back, 7, 5);
+    toy_box(back, LV_RADIUS_CIRCLE, TOY_SHADOW_S);
+    lv_obj_set_style_pad_all(back, 0, 0);
+    lv_obj_set_ext_click_area(back, 8);
+    lv_obj_add_event_cb(back, back_clicked, LV_EVENT_CLICKED, NULL);
+    lv_obj_center(label(back, LV_SYMBOL_LEFT, &lv_font_es_14, COL_INK));
+
     s_title = lv_label_create(s_scr);
     lv_obj_set_style_text_font(s_title, &lv_font_title_20, 0);
     lv_obj_set_style_text_color(s_title, COL_INK, 0);
     lv_obj_align(s_title, LV_ALIGN_TOP_MID, 0, 9);
 
-    /* saldo arriba a la derecha (se ve aunque se baje a la tienda) */
+    /* saldo arriba a la derecha (se ve aunque se baje por la lista) */
     lv_obj_t *bal = box(s_scr, LV_FLEX_FLOW_ROW);
     lv_obj_set_size(bal, LV_SIZE_CONTENT, 24);
     lv_obj_set_style_pad_column(bal, 4, 0);
@@ -416,8 +368,6 @@ void ui_hearts_refresh(void)
     lv_label_set_text_fmt(s_bal, "%u", (unsigned)r->balance);
     int32_t sy = lv_obj_get_scroll_y(s_list);
     lv_obj_clean(s_list);
-    shop_card(); /* la tienda, lo primero (Pablo, 26-nov) */
-    special_card(r);
     level_card(r);
     section(STR_STREAK_TITLE);
     streak_card(r);
@@ -428,8 +378,6 @@ void ui_hearts_refresh(void)
     lv_obj_update_layout(s_list);
     lv_obj_scroll_to_y(s_list, sy, LV_ANIM_OFF);
 }
-
-lv_obj_t *ui_hearts_screen(void) { return s_scr; }
 
 void ui_hearts_open_path(void) { level_clicked(NULL); }
 

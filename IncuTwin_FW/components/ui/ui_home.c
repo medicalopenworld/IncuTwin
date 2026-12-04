@@ -1,6 +1,9 @@
 /* Pantalla principal (spec twin-display, hmi-navegacion-avisos). Layout vertical 240x320:
- *   barra superior : marca a media escala a la izquierda | boton del pais a la derecha (lleva al
- *                    mapa y, desde el mapa, vuelve al bebe). El WiFi se cambia en Ajustes.
+ *   barra superior : marca a media escala a la izquierda | contador de corazones en el centro (abre
+ *                    Corazones: racha, sellos, pasaporte; con la llama si la racha es de 3 dias o
+ *                    mas) | «?» a la derecha (¿Que estoy viendo?), como la app desde la 2.1.0. El
+ *                    WiFi se cambia en Ajustes.
+ *   pantallita     : la bandera del pais en su esquina de arriba a la derecha (lleva al mapa).
  *   centro         : bebe + halo dentro de la pantallita (6..232 x 36..228, estilo de la app) |
  *                    incubadora vacia | con sus papas (dos tonos de piel), estas a pantalla completa
  *   cuerpo del bebe: nombre
@@ -68,7 +71,14 @@
 /* gesto "Coge mi mano" */
 #define RING_D        186 /* cabe en la pantallita */
 #define NAME_Y        198
-#define COUNTRY_LBL_W 64  /* nombre del pais en la barra de arriba: que no tape el gorro */
+#define FLAG_W        24  /* bandera de la pantallita: 24x16 dentro de su marco */
+#define FLAG_H        16
+#define HELP_D        28  /* «?» de arriba a la derecha */
+#define COUNTER_MIN_X 86  /* borde izquierdo del contador de corazones: la marca acaba en x 80 */
+/* Simbolo del calor: el termometro con ondas de la app (tools/gen_heat_icons.py) sobre el fondo de su
+ * etiqueta, ambar calentando y verde estable */
+#define COL_HEAT_TINT   lv_color_hex(HEAT_BADGE_HEATING)
+#define COL_STABLE_TINT lv_color_hex(HEAT_BADGE_STABLE)
 #define N_HEARTS      4
 #define HH_TICK_MS    100
 #define COL_RING_BG   lv_color_hex(0xF5C4B3)
@@ -109,7 +119,8 @@ static bool s_awake_real; /* para restaurar al terminar el gesto */
 
 static hand_hold_t s_hh;
 static lv_obj_t *s_ring, *s_target, *s_lbl_hold, *s_name, *s_hearts[N_HEARTS];
-static lv_obj_t *s_thanks_img, *s_country, *s_country_flag, *s_country_lbl;
+static lv_obj_t *s_thanks_img, *s_flag_badge, *s_flag_img, *s_help_btn;
+static lv_obj_t *s_hearts_btn, *s_hearts_lbl, *s_hearts_flame; /* contador de corazones arriba en el centro */
 static int32_t s_ring_lap = -1; /* vuelta pintada; -1 = forzar colores */
 static bool s_super_sent; /* super corazon ya avisado en este gesto */
 static lv_timer_t *s_hb_timer; /* latido sonando tras tocar el icono del corazon */
@@ -137,6 +148,9 @@ static char s_tel_inc[TWIN_INCUBATOR_ID_LEN];
 static void row_apply(bool shown);
 static void scr_bg_restore(void);
 static void overlay_refresh(void);
+static void hearts_counter_apply(void);
+static void flag_badge_create(void);
+static void label_set(lv_obj_t *l, const char *t);
 static void nav_apply(void);
 static void name_clicked_cb(lv_event_t *e);
 static void name_done(void);
@@ -249,6 +263,16 @@ static lv_obj_t *state_icon_create(lv_obj_t *parent, int32_t x, const void *src)
     if (src) lv_image_set_src(icon, src);
     lv_obj_center(icon);
     return c;
+}
+
+/* Calor: el icono va en su ambar sobre un tinte suave (ambar calentando, verde estable); asi se ve
+ * calido y nunca rojo. Inactivo, atenuado. */
+static void heat_icon_set(lv_obj_t *c, bool on, bool heating)
+{
+    lv_obj_t *icon = lv_obj_get_child(c, 0);
+    lv_obj_set_style_bg_color(c, !on ? COL_CARD : heating ? COL_HEAT_TINT : COL_STABLE_TINT, 0);
+    lv_obj_set_style_image_recolor_opa(icon, LV_OPA_TRANSP, 0);
+    lv_obj_set_style_image_opa(icon, on ? LV_OPA_COVER : LV_OPA_50, 0);
 }
 
 /* Tratamiento: activo = circulo relleno de su color con el icono en blanco; inactivo = atenuado */
@@ -454,14 +478,40 @@ static void scr_gesture(lv_event_t *e)
     if (ui_pages_swipe(dir == LV_DIR_LEFT ? -1 : 1)) page_changed();
 }
 
-/* Boton del pais (arriba a la derecha): lleva a su pagina (mapa, distancia, hora); desde el
- * mapa, vuelve al bebe */
+/* Bandera de la pantallita: lleva a su pagina (mapa, distancia, hora) */
 static void country_clicked(lv_event_t *e)
 {
     (void)e;
     hh_state_t st = hh_state(&s_hh);
     if (st == HH_DONE || st == HH_THANKS) return;
     if (ui_pages_goto(ui_pages_current() == 1 ? 0 : 1)) page_changed();
+}
+
+/* «?» (arriba a la derecha): que es lo que se ve, con el pais de la IncuNest, como la app */
+static void help_close(lv_event_t *e) { lv_msgbox_close(lv_event_get_user_data(e)); }
+
+static void help_clicked(lv_event_t *e)
+{
+    (void)e;
+    hh_state_t st = hh_state(&s_hh);
+    if (st == HH_DONE || st == HH_THANKS || !s_have_last) return;
+    info_hide();
+    char buf[320];
+    const char *cc = s_last.inc.country;
+    if (cc[0]) snprintf(buf, sizeof(buf), tr(s_view == VIEW_BABY ? STR_HELP_BABY : STR_HELP_ANY), tr_country(cc));
+    else snprintf(buf, sizeof(buf), "%s", tr(STR_HELP_NOCC));
+    ui_msgbox(tr(STR_HELP_TITLE), buf, tr(STR_OK), COL_NAVY, help_close, NULL);
+}
+
+/* Contador de corazones (arriba en el centro): abre Corazones (racha, sellos, pasaporte, niveles) */
+static void hearts_counter_clicked(lv_event_t *e)
+{
+    (void)e;
+    hh_state_t st = hh_state(&s_hh);
+    if (st == HH_DONE || st == HH_THANKS) return;
+    info_hide();
+    if (s_hb_timer) heart_sound_set(false);
+    ui_hearts_open();
 }
 
 /* La IncuNest del mapa: vuelve al bebe */
@@ -535,6 +585,7 @@ void ui_home_rewards_apply(void)
     garland_apply();
     row_apply(s_row_shown);
     ui_pages_rewards_apply();
+    hearts_counter_apply();
 }
 
 /* "Volver al bebé" en el agradecimiento: cierra el gesto sin esperar */
@@ -682,6 +733,7 @@ static void hold_create_above_baby(void)
     /* marco de la pantallita: encima del bebe, del anillo y de los corazones; debajo del nombre,
      * del texto del gesto y del agradecimiento */
     s_stage_frame = stage_part(true);
+    flag_badge_create(); /* encima del marco; debajo de las paginas */
 
     /* al terminar el gesto: los papas con la IncuNest y el corazon, a pantalla completa. El gesto
      * ha terminado: el dedo ya no lo reanuda (pulsable solo para tapar al bebe de debajo); otro
@@ -750,36 +802,117 @@ static void hold_timer_cb(lv_timer_t *t)
     hold_refresh(false);
 }
 
-/* Boton del pais en la barra de arriba (donde estaba la marca): bandera + nombre en una etiqueta de
- * juguete (crema, borde tinta, sombra dura) para que se vea que se puede tocar. Encima de las
- * paginas: tambien se ve (y se toca) en el mapa. */
-static void country_button_create(void)
+/* «?» arriba a la derecha (donde estaba el pais): circulo de juguete con la interrogacion */
+static void help_button_create(void)
 {
-    s_country = lv_obj_create(s_scr);
-    lv_obj_set_size(s_country, LV_SIZE_CONTENT, 26);
-    toy_pill(s_country); /* se hunde al pulsarlo */
-    lv_obj_set_style_pad_left(s_country, 4, 0);
-    lv_obj_set_style_pad_right(s_country, 6, 0);
-    lv_obj_set_style_pad_ver(s_country, 0, 0);
-    lv_obj_set_style_pad_column(s_country, 4, 0);
-    lv_obj_set_flex_flow(s_country, LV_FLEX_FLOW_ROW);
-    lv_obj_set_flex_align(s_country, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_scrollable(s_country, false);
-    lv_obj_add_flag(s_country, UI_FLAG_CLICK_SOUND);
-    lv_obj_set_ext_click_area(s_country, 6);
-    lv_obj_set_gesture_bubble(s_country, false);
-    lv_obj_add_event_cb(s_country, country_clicked, LV_EVENT_CLICKED, NULL);
-    lv_obj_align(s_country, LV_ALIGN_TOP_RIGHT, -6, 5);
-    s_country_flag = lv_image_create(s_country);
-    lv_image_set_inner_align(s_country_flag, LV_IMAGE_ALIGN_STRETCH); /* bandera de 26 px a 16 */
-    lv_obj_set_clickable(s_country_flag, false);
-    s_country_lbl = lv_label_create(s_country);
-    lv_label_set_text(s_country_lbl, "");
-    lv_obj_set_style_text_font(s_country_lbl, &lv_font_es_12, 0);
-    lv_obj_set_style_text_color(s_country_lbl, COL_INK, 0);
-    lv_obj_set_style_max_width(s_country_lbl, COUNTRY_LBL_W, 0);
-    lv_label_set_long_mode(s_country_lbl, LV_LABEL_LONG_MODE_DOTS);
-    lv_obj_set_hidden(s_country, true);
+    s_help_btn = lv_button_create(s_scr);
+    lv_obj_set_size(s_help_btn, HELP_D, HELP_D);
+    toy_box(s_help_btn, LV_RADIUS_CIRCLE, TOY_SHADOW_S);
+    lv_obj_set_style_bg_color(s_help_btn, COL_CARD, LV_STATE_PRESSED);
+    lv_obj_set_style_recolor_opa(s_help_btn, LV_OPA_TRANSP, LV_STATE_PRESSED);
+    lv_obj_set_style_pad_all(s_help_btn, 0, 0);
+    lv_obj_set_ext_click_area(s_help_btn, 6);
+    lv_obj_set_gesture_bubble(s_help_btn, false);
+    lv_obj_add_event_cb(s_help_btn, help_clicked, LV_EVENT_CLICKED, NULL);
+    lv_obj_align(s_help_btn, LV_ALIGN_TOP_RIGHT, -6 - TOY_SHADOW_S, 4);
+    lv_obj_t *q = lv_label_create(s_help_btn);
+    lv_label_set_text(q, "?");
+    lv_obj_set_style_text_font(q, &lv_font_title_16, 0);
+    lv_obj_set_style_text_color(q, COL_INK, 0);
+    lv_obj_center(q);
+    lv_obj_set_hidden(s_help_btn, true);
+}
+
+/* Bandera en la esquina de arriba a la derecha de la pantallita: solo la bandera, en un marco tinta
+ * pequeño. Fuera del halo y del bebe; los simbolos del tratamiento van debajo de la pantallita.
+ * Debajo de las paginas: el mapa la tapa. */
+static void flag_badge_create(void)
+{
+    s_flag_badge = lv_obj_create(s_scr);
+    lv_obj_set_size(s_flag_badge, FLAG_W + 2 * TOY_BORDER, FLAG_H + 2 * TOY_BORDER);
+    toy_box(s_flag_badge, 3, TOY_SHADOW_S);
+    lv_obj_set_style_pad_all(s_flag_badge, 0, 0);
+    lv_obj_set_style_clip_corner(s_flag_badge, true, 0);
+    lv_obj_set_scrollable(s_flag_badge, false);
+    lv_obj_add_flag(s_flag_badge, UI_FLAG_CLICK_SOUND);
+    lv_obj_set_ext_click_area(s_flag_badge, 6);
+    lv_obj_set_gesture_bubble(s_flag_badge, false);
+    lv_obj_add_event_cb(s_flag_badge, country_clicked, LV_EVENT_CLICKED, NULL);
+    lv_obj_set_pos(s_flag_badge, STAGE_X + STAGE_W - 6 - TOY_SHADOW_S - (FLAG_W + 2 * TOY_BORDER), STAGE_Y + 6);
+    s_flag_img = lv_image_create(s_flag_badge);
+    lv_image_set_inner_align(s_flag_img, LV_IMAGE_ALIGN_STRETCH);
+    lv_obj_set_size(s_flag_img, FLAG_W, FLAG_H);
+    lv_obj_set_clickable(s_flag_img, false);
+    lv_obj_center(s_flag_img);
+    lv_obj_set_hidden(s_flag_badge, true);
+}
+
+/* Contador de corazones en el centro de la barra de arriba, como la app: corazon de pixeles y el saldo
+ * en una etiqueta de juguete (se hunde al pulsarla) a la altura del boton del pais */
+static void hearts_counter_create(void)
+{
+    s_hearts_btn = lv_obj_create(s_scr);
+    lv_obj_set_size(s_hearts_btn, LV_SIZE_CONTENT, 26);
+    toy_pill(s_hearts_btn);
+    lv_obj_set_style_pad_left(s_hearts_btn, 5, 0);
+    lv_obj_set_style_pad_right(s_hearts_btn, 7, 0);
+    lv_obj_set_style_pad_ver(s_hearts_btn, 0, 0);
+    lv_obj_set_style_pad_column(s_hearts_btn, 4, 0);
+    lv_obj_set_flex_flow(s_hearts_btn, LV_FLEX_FLOW_ROW);
+    lv_obj_set_flex_align(s_hearts_btn, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_scrollable(s_hearts_btn, false);
+    lv_obj_add_flag(s_hearts_btn, UI_FLAG_CLICK_SOUND);
+    lv_obj_set_ext_click_area(s_hearts_btn, 6);
+    lv_obj_set_gesture_bubble(s_hearts_btn, false);
+    lv_obj_add_event_cb(s_hearts_btn, hearts_counter_clicked, LV_EVENT_CLICKED, NULL);
+    lv_obj_align(s_hearts_btn, LV_ALIGN_TOP_MID, 0, 5);
+    toy_heart_img(s_hearts_btn, TOY_HEART_FULL, 2); /* 18x16 */
+    s_hearts_lbl = lv_label_create(s_hearts_btn);
+    lv_obj_set_style_text_font(s_hearts_lbl, &lv_font_title_16, 0);
+    lv_obj_set_style_text_color(s_hearts_lbl, COL_INK, 0);
+    lv_label_set_text(s_hearts_lbl, "0");
+    s_hearts_flame = toy_streak_flame_img(s_hearts_btn); /* 14x20, quieta: racha de 3 dias o mas */
+    lv_obj_set_hidden(s_hearts_flame, true);
+}
+
+/* Centro del contador en la pantalla (a donde vuelan los corazones de ui_reward_fx) */
+void ui_home_counter_center(lv_point_t *p)
+{
+    lv_obj_update_layout(s_hearts_btn);
+    p->x = lv_obj_get_x(s_hearts_btn) + lv_obj_get_width(s_hearts_btn) / 2;
+    p->y = lv_obj_get_y(s_hearts_btn) + lv_obj_get_height(s_hearts_btn) / 2;
+}
+
+/* El contador da un saltito al llegarle un corazon (ui_reward_fx) */
+static void bump_cb(void *var, int32_t v) { lv_obj_set_style_translate_y((lv_obj_t *)var, (int32_t)-v, 0); }
+
+void ui_home_counter_bump(void)
+{
+    lv_anim_delete(s_hearts_btn, bump_cb);
+    lv_anim_t a;
+    lv_anim_init(&a);
+    lv_anim_set_var(&a, s_hearts_btn);
+    lv_anim_set_exec_cb(&a, bump_cb);
+    lv_anim_set_values(&a, 0, 3);
+    lv_anim_set_duration(&a, 90);
+    lv_anim_set_reverse_duration(&a, 120);
+    lv_anim_start(&a);
+}
+
+static void hearts_counter_apply(void)
+{
+    if (!s_hearts_lbl) return;
+    char buf[12];
+    snprintf(buf, sizeof(buf), "%u", (unsigned)ui_rewards()->balance); /* en la demo, el de la demo */
+    label_set(s_hearts_lbl, buf);
+    /* en racha (3 dias o mas), la llama quieta a la derecha del numero; si no, corazon y numero. En la demo,
+     * sin hora: no */
+    lv_obj_set_hidden(s_hearts_flame, ui_streak_run() < UI_STREAK_FLAME_MIN);
+    /* centrado en la pantalla; si con 4 cifras y la llama tocara la marca (x 8..80), se aparta a la derecha
+     * (hasta el «?» quedan mas de 25 px) */
+    lv_obj_update_layout(s_hearts_btn);
+    int32_t dx = COUNTER_MIN_X - (240 - lv_obj_get_width(s_hearts_btn)) / 2;
+    lv_obj_align(s_hearts_btn, LV_ALIGN_TOP_MID, dx > 0 ? dx : 0, 5);
 }
 
 /* "Coge mi mano" late mientras hoy no le hayas dado la mano: un anillo coral sale del boton y se
@@ -888,10 +1021,20 @@ void ui_home_nowifi_force(int8_t mode)
     nowifi_reapply();
 }
 
-/* Sin WiFi no llegan estados: el paso de los 8 s lo vigila este temporizador */
+/* La llama del contador depende de la hora: al encender no hay hora hasta el SNTP, y a medianoche una
+ * racha puede romperse sin que cambien las recompensas. Se mira cada segundo y solo se repinta si cambia. */
+static void hearts_flame_tick(void)
+{
+    if (!s_hearts_flame) return;
+    bool hide = ui_streak_run() < UI_STREAK_FLAME_MIN;
+    if (hide != lv_obj_is_hidden(s_hearts_flame)) hearts_counter_apply();
+}
+
+/* Sin WiFi no llegan estados: el paso de los 8 s lo vigila este temporizador (y, de paso, la llama) */
 static void nowifi_timer_cb(lv_timer_t *t)
 {
     (void)t;
+    hearts_flame_tick();
     if (!s_have_last) return;
     bool before = ui_nowifi_active(s_nw);
     nowifi_update();
@@ -942,7 +1085,7 @@ lv_obj_t *ui_home_create(void)
     lv_obj_set_clickable(baby, true);
     lv_obj_add_event_cb(baby, baby_touched, LV_EVENT_ALL, NULL);
 
-    s_icon_thermo = state_icon_create(s_scr, 8, &img_icon_thermo);
+    s_icon_thermo = state_icon_create(s_scr, 8, &img_icon_heat); /* «Recibe calor», el de la app */
     s_icon_photo = state_icon_create(s_scr, 8 + ICON_D + 6, &img_icon_lamp);
     lv_obj_t *tap[] = { s_icon_thermo, s_icon_photo };
     lv_event_cb_t tap_cb[] = { thermo_icon_clicked, photo_icon_clicked };
@@ -1004,7 +1147,8 @@ lv_obj_t *ui_home_create(void)
     lv_image_set_inner_align(wm, LV_IMAGE_ALIGN_STRETCH);
     lv_obj_set_size(wm, 72, 13);
     lv_obj_align(wm, LV_ALIGN_TOP_LEFT, 8, 13);
-    country_button_create();
+    hearts_counter_create();
+    help_button_create();
 
     s_demo_badge = lv_label_create(s_scr);
     lv_label_set_text(s_demo_badge, "DEMO");
@@ -1191,18 +1335,15 @@ static void overlay_refresh(void)
     lv_obj_set_hidden(s_name, !show_name);
     lv_obj_set_clickable(s_name, can_name && hh_state(&s_hh) == HH_IDLE); /* no a mitad del gesto */
 
-    /* boton del pais arriba: siempre que se sepa, salvo en la despedida y el final del gesto */
-    bool show_country = s->inc.country[0] != '\0' && !ui_home_overlay_active();
-    if (show_country) {
-        label_set(s_country_lbl, tr_country(s->inc.country));
-        const lv_image_dsc_t *flag = flag_image(s->inc.country);
-        lv_obj_set_hidden(s_country_flag, flag == NULL);
-        if (flag && lv_image_get_src(s_country_flag) != flag) {
-            lv_image_set_src(s_country_flag, flag);
-            lv_obj_set_size(s_country_flag, (int32_t)flag->header.w * 16 / flag->header.h, 16);
-        }
-    }
-    lv_obj_set_hidden(s_country, !show_country);
+    /* bandera en la pantallita: con la pantallita a la vista y el pais con bandera, salvo en la
+     * despedida y el final del gesto */
+    const lv_image_dsc_t *flag = s->inc.country[0] ? flag_image(s->inc.country) : NULL;
+    bool show_flag = flag && stage_visible() && !ui_home_overlay_active() && !ui_nowifi_active(s_nw);
+    if (flag && lv_image_get_src(s_flag_img) != flag) lv_image_set_src(s_flag_img, flag);
+    lv_obj_set_hidden(s_flag_badge, !show_flag);
+    /* contador de corazones y «?»: siempre, salvo en la despedida y el final del gesto */
+    lv_obj_set_hidden(s_hearts_btn, ui_home_overlay_active());
+    lv_obj_set_hidden(s_help_btn, ui_home_overlay_active());
 }
 
 static void scr_bg_restore(void)
@@ -1235,6 +1376,9 @@ static void hold_refresh(bool force)
     }
 
     if (st == HH_DONE && s_hh_shown == HH_HOLDING) {
+        /* «Coge mi manita» completado: una melodia alegre y corta (spec sound). La ha provocado el
+         * dedo: suena tambien en horario nocturno, al volumen de Ajustes (Apagado: nada). */
+        if (baby_view) sound_request(SOUND_HAND);
         /* primer gesto del dia: un corazon vuela a la racha (acompañar o demo) */
         bool demo = s_have_last && s_last.demo;
         uint8_t week = demo ? ui_pages_demo_week() : s_last.acc_week;
@@ -1401,7 +1545,8 @@ void ui_home_apply(const twin_snapshot_t *s)
     parents_img_apply(inc->skin, girl);
 
     lv_color_t tcol = inc->thermo == TWIN_THERMO_HEATING ? COL_WARM : COL_OK;
-    treat_icon_set(s_icon_thermo, s->show_baby && inc->thermo != TWIN_THERMO_OFF, tcol);
+    (void)tcol;
+    heat_icon_set(s_icon_thermo, s->show_baby && inc->thermo != TWIN_THERMO_OFF, inc->thermo == TWIN_THERMO_HEATING);
     treat_icon_set(s_icon_photo, s->show_baby && inc->photo, COL_PHOTO);
     row_apply(s_row_shown); /* el tratamiento puede haber cambiado */
 

@@ -30,6 +30,8 @@ bool ui_home_debug_hand(int step);
 void ui_home_debug_page(int page);
 bool ui_home_overlay_active(void); /* despedida o agradecimiento de «Coge mi mano»: sin barra ni franja */
 bool ui_home_gesture_idle(void);
+void ui_home_counter_center(lv_point_t *p); /* centro del contador de corazones (Inicio) */
+void ui_home_counter_bump(void);            /* saltito del contador al llegarle un corazon */
 void ui_home_nowifi_force(int8_t mode); /* consola `sinwifi`: 0 = de verdad, 1 = nino, 2 = nina */
 void ui_home_incupray_set(bool open); /* el boton «Coge mi mano» pasa a «IncuPray» mientras esta abierta */
 /* IncuPray (ui_incupray.c, spec incupray) */
@@ -40,6 +42,11 @@ bool ui_incupray_active(void); /* su pantalla esta abierta */   /* «Coge mi man
 /* recompensas en la UI (ui_rewards.c): copia del estado, temas, nombres y sellos */
 void ui_rewards_refresh(void);           /* relee rewards (al recibir TWIN_EVT_REWARDS_CHANGED) */
 const rw_state_t *ui_rewards(void);      /* lo que se ve (el de la demo mientras esta activa) */
+bool ui_rewards_demo(void);              /* lo que se ve es el de la demo */
+uint16_t ui_streak_run(void);            /* dias seguidos en curso (0 sin hora o si se rompio) */
+/* Racha que enciende la llama (spec twin-display). Solo se ve: la racha no cambia lo que vale cada
+ * corazon (Pablo, 30-nov: sin «valen el doble»). */
+#define UI_STREAK_FLAME_MIN 3
 lv_color_t ui_theme_bg(void);            /* fondo de Inicio elegido */
 lv_color_t ui_theme_halo_calm(void);     /* halo en reposo elegido */
 lv_color_t ui_item_color(rw_item_t item);
@@ -50,13 +57,11 @@ const char *ui_item_name(rw_item_t item);
 uint8_t ui_hat_style(rw_item_t item);     /* BABY_HAT_* del gorro (Papa Noel: el Basico) */
 uint8_t ui_blanket_style(rw_item_t item); /* BABY_BLANKET_* de la manta */
 void ui_outfit_apply(void);               /* gorro, manta y Papa Noel del bebe de Inicio (con la fecha) */
-lv_obj_t *ui_shop_create(void);           /* pantalla Tienda (ui_shop.c) */
-void ui_shop_open(void);
+lv_obj_t *ui_shop_create(void);           /* pantalla Tienda (ui_shop.c), la del centro de la barra */
+void ui_shop_enter(void);                 /* al entrar desde la barra: la rejilla, desde arriba */
+void ui_shop_leave(void);                 /* al salir: suelta los bebes de las tarjetas (PSRAM) */
 void ui_shop_refresh(void);               /* tras ui_rewards_refresh o al cambiar de idioma */
-bool ui_shop_visible(void);
-void ui_shop_debug(int tab, bool girl, int try_item, bool buy); /* consola: ui_debug.c */
-void ui_shop_special_clicked(void); /* «Una IncuNest con tu nombre» desde Corazones */
-lv_obj_t *ui_hearts_screen(void);         /* la pantalla Corazones (la tienda va encima) */
+void ui_shop_debug(int tab, bool girl, int try_item, bool buy); /* consola: ui_debug.c (con la Tienda a la vista) */
 lv_obj_t *ui_seal_icon(lv_obj_t *parent, rw_seal_t seal, bool earned, int32_t d);
 void ui_home_rewards_apply(void);        /* tema, guirnalda y lo que dependa de las recompensas */
 
@@ -75,7 +80,8 @@ void ui_week_heart_style(lv_obj_t *h, bool on, bool super, bool rest, bool futur
 lv_obj_t *ui_settings_create(void);
 void ui_settings_wifi_dialog(void); /* el boton WiFi de Ajustes: estado de la red y cambiarla */
 
-/* Corazones (ui_hearts.c): saldo y nivel, racha, sellos, pasaporte y tienda */
+/* Corazones (ui_hearts.c): saldo y nivel, racha, sellos y pasaporte. Se abre tocando el contador de
+ * corazones de Inicio y vuelve a Inicio con su «‹» (no esta en la barra: la barra sigue en Inicio). */
 lv_obj_t *ui_hearts_create(void);
 void ui_hearts_refresh(void);  /* tras ui_rewards_refresh o al cambiar de idioma */
 void ui_hearts_open_path(void); /* «Tu camino», como al tocar la tarjeta del nivel (consola: ir camino) */
@@ -110,10 +116,20 @@ void ui_level_card_show(rw_level_t level, bool catchup);
 /* Aviso de texto (IncuPray): tocarlo abre la IncuPray si opens_incupray, si no Inicio */
 void ui_notice_push_text(const char *txt, bool opens_incupray);
 bool ui_notice_layer_busy(void);   /* hay un dialogo u otro objeto visible en la capa superior */
+bool ui_notice_showing(void);      /* la franja esta a la vista (o entrando o saliendo) */
+
+/* Celebracion de un sello o pais nuevo del pasaporte (ui_reward_fx.c): ~2 s en la capa superior con
+ * los corazones que da volando al contador de Inicio (+2 por sello, +5 «Se fue a casa», +1 por pais:
+ * RW_BONUS_*, los mismos que suma rewards). Se encolan y salen con Inicio en reposo. */
+void ui_reward_fx_seal(uint8_t seal);      /* rw_seal_t */
+void ui_reward_fx_country(const char *iso); /* dos letras */
+/* desde el refresco: ready = Inicio en reposo y sin nada encima; on_home = Inicio a la vista */
+void ui_reward_fx_poll(bool ready, bool on_home);
+bool ui_reward_fx_active(void);   /* hay una celebracion en marcha */
 void ui_notice_poll(bool blocked);  /* desde refresh_cb: saca el siguiente si no hay nada que lo tape */
 
 /* navegacion: barra fija de abajo (ui_nav.c) y cambio de pantalla (ui.c) */
-typedef enum { UI_TAB_HOME = 0, UI_TAB_NOTICES, UI_TAB_HEARTS, UI_TAB_HISTORY, UI_TAB_SETTINGS, UI_TAB_COUNT } ui_tab_t;
+typedef enum { UI_TAB_HOME = 0, UI_TAB_NOTICES, UI_TAB_SHOP, UI_TAB_HISTORY, UI_TAB_SETTINGS, UI_TAB_COUNT } ui_tab_t;
 #define UI_NAV_Y 280 /* nada de las pantallas con barra por debajo de esta linea */
 /* Una sola barra, en la capa superior: no se mueve al cambiar de pantalla (ui_nav.c) */
 void ui_nav_create(void);
@@ -124,12 +140,16 @@ void ui_nav_set_unread(bool unread); /* punto en el sobre (Notificaciones) */
 /* Ensena la barra solo en nuestras pantallas y fuera de la despedida y del final del gesto (ui.c) */
 void ui_nav_update(void);
 /* Desliza 220 ms a la pantalla de `tab` (a la izquierda si su indice sube); al entrar en
- * Notificaciones marca los avisos como vistos. */
+ * Notificaciones marca los avisos como vistos. Con Corazones abierta, ui_go(UI_TAB_HOME) vuelve a Inicio. */
 void ui_go(ui_tab_t tab);
+/* Abre Corazones (desde el contador de Inicio, la franja de un sello o la consola); la barra queda en
+ * Inicio */
+void ui_hearts_open(void);
 /* Telemetria `screen` (filtrada): id = UI_TAB_* o los paneles extra de Inicio */
 #define UI_TEL_MAP    10
 #define UI_TEL_STREAK 11
-#define UI_TEL_SHOP   12
+#define UI_TEL_SHOP   12 /* la pestaña UI_TAB_SHOP */
+#define UI_TEL_HEARTS 13 /* Corazones, que ya no es pestaña */
 void ui_tel_screen(int id);
 /* Id de telemetria del panel que ensena Inicio ahora: UI_TAB_HOME (bebe), UI_TEL_MAP o UI_TEL_STREAK */
 int ui_tel_home_id(void);

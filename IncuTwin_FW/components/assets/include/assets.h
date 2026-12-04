@@ -8,4 +8,5 @@
 #include "assets_baby.h"
 #include "assets_extra.h"
 #include "assets_flags.h"
+#include "assets_heat.h"
 #include "fonts.h"

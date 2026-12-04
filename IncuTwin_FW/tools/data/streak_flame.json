@@ -1,0 +1,28 @@
+{
+ "_": "Llama de racha del contador de corazones (IncuTwin y app): corazón, número y esta llama a la derecha, quieta, solo en racha (3 días seguidos o más). Fuente única: el firmware la genera con tools/gen_streak_flame.py y la app la copia. Pablo, 30-nov-2026: sin animación.",
+ "palette": {
+  ".": null,
+  "o": "#FFF8EC",
+  "O": "#F28C28",
+  "Y": "#FFD45C"
+ },
+ "palette_notes": {
+  "o": "contorno crema de 1 px",
+  "O": "llama naranja",
+  "Y": "núcleo amarillo"
+ },
+ "frame": [
+  "...o...",
+  "..oOo..",
+  "..oOo..",
+  ".oOOOo.",
+  ".oOYOo.",
+  "oOOYOOo",
+  "oOYYYOo",
+  "oOYYYOo",
+  ".oOYOo.",
+  "..ooo.."
+ ],
+ "device_scale": 2,
+ "note": "7 x 10 píxeles de arte; en el aparato, cada uno son 2 x 2 px (14 x 20), a la derecha del número y centrada en vertical. Nunca roja."
+}

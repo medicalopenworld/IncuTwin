@@ -26,8 +26,10 @@ static const char *TAG = "ui";
 
 #define SPLASH_MS 2500
 
-static lv_obj_t *s_scr_splash, *s_scr_home, *s_scr_notices, *s_scr_hearts, *s_scr_history, *s_scr_settings;
+static lv_obj_t *s_scr_splash, *s_scr_home, *s_scr_notices, *s_scr_shop, *s_scr_history, *s_scr_settings;
+static lv_obj_t *s_scr_hearts;              /* Corazones: se abre desde el contador de Inicio */
 static ui_tab_t s_tab = UI_TAB_HOME;        /* pantalla de la barra que se ve (o se esta cargando) */
+static bool s_hearts_on;                    /* Corazones a la vista (o cargandose), sobre Inicio */
 static uint8_t s_lang_shown;                /* idioma de los textos de Notificaciones e Historial */
 static uint32_t s_notices_ms;               /* lv_tick del ultimo repintado de Notificaciones */
 static uint32_t s_history_ms;               /* lv_tick del ultimo repintado del Historial */
@@ -48,7 +50,7 @@ static app_evt_rewards_t s_rewards_news; /* novedades acumuladas (bits OR) para 
 
 /* ------------------------------------------------------------- navigation */
 
-static const char *const TAB_NAME[UI_TAB_COUNT] = { "inicio", "notificaciones", "corazones", "historial", "ajustes" };
+static const char *const TAB_NAME[UI_TAB_COUNT] = { "inicio", "notificaciones", "tienda", "historial", "ajustes" };
 
 static void notices_show(void)
 {
@@ -66,15 +68,17 @@ static void history_show(void)
 }
 
 /* Telemetria `screen`: un solo filtro para pestañas y paneles (no repite la misma en < 5 s).
- * id: UI_TAB_* (0..4) o UI_TEL_MAP / UI_TEL_STREAK; el panel del bebe es la pestaña Inicio. */
+ * id: UI_TAB_* (0..4) o UI_TEL_MAP / UI_TEL_STREAK / UI_TEL_HEARTS; el panel del bebe es la pestaña
+ * Inicio. Los nombres siguen siendo los de antes: «shop» la Tienda y «hearts» Corazones. */
 void ui_tel_screen(int id)
 {
-    static const char *const names[] = { "home", "notices", "hearts", "history", "settings" };
+    static const char *const names[] = { "home", "notices", "shop", "history", "settings" };
     static int s_last_page = -1;
     static uint32_t s_last_ms;
     const char *name = id >= 0 && id < UI_TAB_COUNT ? names[id] : id == UI_TEL_MAP ? "map" :
                        id == UI_TEL_STREAK ? "streak" :
-                       id == UI_TEL_SHOP ? "shop" : NULL;
+                       id == UI_TEL_SHOP ? "shop" :
+                       id == UI_TEL_HEARTS ? "hearts" : NULL;
     if (!name || !tel_screen_should_log(id, lv_tick_get(), &s_last_page, &s_last_ms)) return;
     char d[32];
     snprintf(d, sizeof d, "{\"p\":\"%s\"}", name);
@@ -83,23 +87,42 @@ void ui_tel_screen(int id)
 
 void ui_go(ui_tab_t tab)
 {
-    if (tab == s_tab || tab >= UI_TAB_COUNT) return;
-    lv_obj_t *scr[UI_TAB_COUNT] = { s_scr_home, s_scr_notices, s_scr_hearts, s_scr_history, s_scr_settings };
+    if (tab >= UI_TAB_COUNT || (tab == s_tab && !s_hearts_on)) return; /* la de ahora no hace nada */
+    lv_obj_t *scr[UI_TAB_COUNT] = { s_scr_home, s_scr_notices, s_scr_shop, s_scr_history, s_scr_settings };
+    /* Corazones cuelga de Inicio (s_tab sigue en Inicio): volver a Inicio desde ella va hacia la derecha */
     lv_screen_load_anim_t anim = tab > s_tab ? LV_SCR_LOAD_ANIM_MOVE_LEFT : LV_SCR_LOAD_ANIM_MOVE_RIGHT;
-    ESP_LOGI(TAG, "pantalla: %s -> %s", TAB_NAME[s_tab], TAB_NAME[tab]);
+    ESP_LOGI(TAG, "pantalla: %s -> %s", s_hearts_on ? "corazones" : TAB_NAME[s_tab], TAB_NAME[tab]);
+    if (s_tab == UI_TAB_SHOP && tab != UI_TAB_SHOP) ui_shop_leave();
     s_tab = tab;
-    ui_tel_screen(tab == UI_TAB_HOME ? ui_tel_home_id() : (int)tab); /* Inicio: el panel que se ve */
+    s_hearts_on = false;
+    ui_tel_screen(tab == UI_TAB_HOME ? ui_tel_home_id() : tab == UI_TAB_SHOP ? UI_TEL_SHOP : (int)tab);
     ui_nav_set_active(tab);
     if (tab == UI_TAB_NOTICES) notices_show();
     if (tab == UI_TAB_HISTORY) history_show();
+    if (tab == UI_TAB_SHOP) ui_shop_enter();
     lv_screen_load_anim(scr[tab], anim, 220, 0, false);
+}
+
+void ui_hearts_open(void)
+{
+    if (s_hearts_on) return;
+    ESP_LOGI(TAG, "pantalla: %s -> corazones", TAB_NAME[s_tab]);
+    if (s_tab == UI_TAB_SHOP) ui_shop_leave();
+    /* desde Inicio entra por la derecha; desde otra pestaña (franja de un sello), hacia Inicio */
+    lv_screen_load_anim_t anim = s_tab == UI_TAB_HOME ? LV_SCR_LOAD_ANIM_MOVE_LEFT : LV_SCR_LOAD_ANIM_MOVE_RIGHT;
+    s_tab = UI_TAB_HOME; /* Corazones cuelga de Inicio: la barra se queda en la casa */
+    s_hearts_on = true;
+    ui_tel_screen(UI_TEL_HEARTS);
+    ui_nav_set_active(UI_TAB_HOME);
+    ui_hearts_refresh();
+    lv_screen_load_anim(s_scr_hearts, anim, 220, 0, false);
 }
 
 void ui_nav_update(void)
 {
     lv_obj_t *act = lv_screen_active();
-    bool ours = act == s_scr_home || act == s_scr_notices || act == s_scr_hearts || act == s_scr_history ||
-                act == s_scr_settings;
+    bool ours = act == s_scr_home || act == s_scr_notices || act == s_scr_hearts || act == s_scr_shop ||
+                act == s_scr_history || act == s_scr_settings;
     ui_nav_set_visible(ours && !(act == s_scr_home && ui_home_overlay_active()));
 }
 
@@ -148,16 +171,26 @@ lv_obj_t *ui_msgbox(const char *title, const char *text, const char *btn_text, l
     return mb;
 }
 
+/* Cualquier pulsacion: cierra la despedida de Inicio y deja de ser «recien arrancado» (OTA) */
+static void screen_pressed_cb(lv_event_t *e)
+{
+    (void)e;
+    if (lv_screen_active() == s_scr_home) ui_home_screen_pressed();
+    ui_ota_note_touch();
+}
+
 /* Feedback sonoro solo al pulsar un boton (spec sound): enganchado al indev, no a cada widget.
  * Cuenta como boton un lv_button, un interruptor (horario nocturno), lo marcado con
  * UI_FLAG_CLICK_SOUND (botones del msgbox, simbolos de tratamiento) o una imagen pulsable.
  * Tocar el bebe o una zona vacia no suena: el tactil da a veces pulsaciones fantasma y no deben
- * oirse (Pablo, 21-nov-2026). */
+ * oirse (Pablo, 21-nov-2026).
+ * Suena cuando la pulsacion cuenta como clic (SHORT_CLICKED, al soltar sin haber deslizado) o al
+ * cumplirse la pulsacion larga (LONG_PRESSED: el borrado de fabrica de Ajustes), una sola vez por
+ * pulsacion. Antes sonaba en PRESSED: empezar a deslizar una lista (Tienda, Corazones, Historial)
+ * con el dedo sobre una tarjeta sonaba como un clic aunque no se pulsara nada. */
 static void click_feedback_cb(lv_event_t *e)
 {
     (void)e;
-    if (lv_screen_active() == s_scr_home) ui_home_screen_pressed();
-    ui_ota_note_touch(); /* ya no es «recien arrancado» */
     lv_obj_t *obj = lv_indev_get_active_obj();
     if (!obj) return;
     bool is_button = lv_obj_has_class(obj, &lv_button_class) || lv_obj_has_class(obj, &lv_switch_class) ||
@@ -255,8 +288,8 @@ static void on_notice(void *arg, esp_event_base_t base, int32_t id, void *data)
 static bool notice_blocked(void)
 {
     lv_obj_t *act = lv_screen_active();
-    bool ours = act == s_scr_home || act == s_scr_notices || act == s_scr_hearts || act == s_scr_history ||
-                act == s_scr_settings;
+    bool ours = act == s_scr_home || act == s_scr_notices || act == s_scr_hearts || act == s_scr_shop ||
+                act == s_scr_history || act == s_scr_settings;
     return !ours || ui_home_overlay_active() || ui_name_open() || ui_notice_layer_busy();
 }
 
@@ -326,13 +359,23 @@ static void refresh_cb(lv_timer_t *t)
         ui_history_apply(&snap);
     }
     if (do_rewards) { /* corazones, sellos o lo elegido */
+        bool demo_before = ui_rewards_demo();
+        uint8_t countries_before = ui_rewards()->n_countries;
         ui_rewards_refresh();
         ui_home_rewards_apply();
         ui_hearts_refresh();
         ui_shop_refresh();
-        if (news.new_seals || news.level_up || news.garland) {
-            ui_notice_push_reward(news.new_seals, news.level_up, (uint8_t)rw_level(ui_rewards()->earned),
-                                  news.garland);
+        /* sellos y paises nuevos: su celebracion (ui_reward_fx); el pasaporte crece por el final. Al
+         * entrar o salir de la demo cambia el pasaporte que se ve: eso no es un pais nuevo. */
+        for (uint8_t i = 0; i < RW_SEAL_COUNT; i++) {
+            if (news.new_seals & (1u << i)) ui_reward_fx_seal(i);
+        }
+        const rw_state_t *r = ui_rewards();
+        if (ui_rewards_demo() == demo_before) {
+            for (uint8_t i = countries_before; i < r->n_countries; i++) ui_reward_fx_country(r->passport[i].iso);
+        }
+        if (news.level_up || news.garland) {
+            ui_notice_push_reward(0, news.level_up, (uint8_t)rw_level(r->earned), news.garland);
         }
     }
     /* Aviso pendiente de los niveles de afecto: una vez, con Inicio a la vista y sin demo (con la demo no
@@ -346,6 +389,12 @@ static void refresh_cb(lv_timer_t *t)
     ui_incupray_poll(); /* IncuPray: avisos, boton de Inicio y su pantalla (nada sin horario) */
     ui_nav_update(); /* tras el splash, el cambio de WiFi o el final del gesto */
     if (notices) ui_notice_push(notices, notice_sex);
+    /* celebracion de sellos y paises: solo con Inicio (el bebe, no Corazones) en reposo, nunca a mitad
+     * de «Coge mi manita» ni en su agradecimiento, ni con la franja, un dialogo o el teclado abiertos */
+    bool fx_ready = lv_screen_active() == s_scr_home && !s_hearts_on && ui_home_gesture_idle() &&
+                    !ui_home_overlay_active() && !ui_name_open() && !ui_notice_showing() &&
+                    (ui_reward_fx_active() || !ui_notice_layer_busy());
+    ui_reward_fx_poll(fx_ready, lv_screen_active() == s_scr_home && !s_hearts_on);
     ui_notice_poll(notice_blocked()); /* tras ui_home_apply: overlay_active ya esta al dia */
 }
 
@@ -363,7 +412,9 @@ void ui_init(void)
     }
     if (board_touch_indev()) {
         lv_indev_set_long_press_time(board_touch_indev(), 1000); /* factory reset: 1 s */
-        lv_indev_add_event_cb(board_touch_indev(), click_feedback_cb, LV_EVENT_PRESSED, NULL);
+        lv_indev_add_event_cb(board_touch_indev(), screen_pressed_cb, LV_EVENT_PRESSED, NULL);
+        lv_indev_add_event_cb(board_touch_indev(), click_feedback_cb, LV_EVENT_SHORT_CLICKED, NULL);
+        lv_indev_add_event_cb(board_touch_indev(), click_feedback_cb, LV_EVENT_LONG_PRESSED, NULL);
     }
     build_splash();
     s_lang_shown = settings_lang();
@@ -372,7 +423,7 @@ void ui_init(void)
     s_scr_notices = ui_notices_create();
     s_scr_history = ui_history_create();
     s_scr_hearts = ui_hearts_create();
-    ui_shop_create(); /* encima de Corazones, oculta */
+    s_scr_shop = ui_shop_create();
     s_scr_settings = ui_settings_create();
     ui_home_rewards_apply();
     ui_nav_create(); /* antes de la franja: los dialogos que se abran luego quedan encima */

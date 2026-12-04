@@ -73,7 +73,7 @@ menu "IncuTwin"
             Ningun sonido (arranque, avisos, latido, clic) sea cual sea el volumen de ajustes.
             Para probar en sitios donde no puede sonar. Nunca en una build de release.
 
-    menu "Coge mi mano"
+    menu "Coge mi manita"
         config INCUTWIN_HAND_MIN_S
             int "Segundos de dedo para completar el gesto"
             default 20

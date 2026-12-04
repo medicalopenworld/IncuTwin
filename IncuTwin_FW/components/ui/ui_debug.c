@@ -101,10 +101,11 @@ static void shop_async(void *arg)
 {
     (void)arg;
     if (s_nav.close || s_nav.hearts) {
-        ui_shop_debug(-1, false, -1, false);
-        ui_go(s_nav.close ? UI_TAB_HOME : UI_TAB_HEARTS);
+        ui_shop_debug(-1, false, -1, false); /* cierra los dialogos */
+        if (s_nav.close) ui_go(UI_TAB_HOME);
+        else ui_hearts_open();
     } else {
-        ui_go(UI_TAB_HEARTS);
+        ui_go(UI_TAB_SHOP); /* la Tienda es la pestaña del centro */
         ui_shop_debug(s_nav.tab, s_nav.girl, s_nav.item, s_nav.buy);
     }
 }
@@ -287,14 +288,12 @@ bool ui_debug_nowifi(const char *mode)
 static void goto_async(void *arg)
 {
     int w = (int)(intptr_t)arg;
-    if (w == 30) { /* «Tu camino» sobre Corazones */
-        ui_shop_debug(-1, false, -1, false);
-        ui_go(UI_TAB_HEARTS);
-        ui_hearts_open_path();
+    if (w == 30 || w == 31) { /* Corazones (desde el contador de Inicio) y «Tu camino» encima */
+        ui_hearts_open();
+        if (w == 30) ui_hearts_open_path();
         return;
     }
     if (w < UI_TAB_COUNT) {
-        ui_shop_debug(-1, false, -1, false); /* la tienda tapa Corazones */
         ui_go((ui_tab_t)w);
         return;
     }
@@ -302,17 +301,18 @@ static void goto_async(void *arg)
     if (w < 20) {
         ui_home_debug_page(w - 10); /* UI_PAGE_BABY, UI_PAGE_MAP, UI_PAGE_STREAK */
     } else if (!ui_home_debug_hand(w - 20)) {
-        printf("ir: el boton «Coge mi mano» no esta a la vista (sin bebe, otra pagina o IncuPray)\n");
+        printf("ir: el boton «Coge mi manita» no esta a la vista (sin bebe, otra pagina o IncuPray)\n");
     }
 }
 
 int ui_debug_goto(const char *where)
 {
-    static const char *const W[] = { "inicio", "avisos", "corazones", "historial", "ajustes" };
+    static const char *const W[] = { "inicio", "avisos", "tienda", "historial", "ajustes" }; /* UI_TAB_* */
     static const char *const P[] = { "bebe", "mapa", "racha" };
     static const char *const H[] = { "listo", "dedo", "soltar", "fin" };
     int w = -1;
     if (strcmp(where, "camino") == 0) w = 30;
+    if (strcmp(where, "corazones") == 0) w = 31;
     for (int i = 0; i < 5; i++) {
         if (strcmp(where, W[i]) == 0) w = i;
     }
@@ -327,4 +327,41 @@ int ui_debug_goto(const char *where)
     lv_async_call(goto_async, (void *)(intptr_t)w);
     lvgl_port_unlock();
     return 0;
+}
+
+/* ------------------------------------------------------------- celebracion (fx) */
+
+static char s_fx_arg[3];
+static int s_fx_seal = -1;
+
+static void fx_async(void *arg)
+{
+    (void)arg;
+    if (s_fx_seal >= 0) ui_reward_fx_seal((uint8_t)s_fx_seal);
+    else ui_reward_fx_country(s_fx_arg);
+}
+
+bool ui_debug_fx(const char *kind, const char *arg)
+{
+    if (!kind || !arg) return false;
+    int seal = -1;
+    char iso[3] = { 0 };
+    if (strcmp(kind, "sello") == 0) {
+        if (strlen(arg) != 1) return false;
+        seal = arg[0] - '0';
+        if (seal < 0 || seal >= RW_SEAL_COUNT) return false;
+    } else if (strcmp(kind, "pais") == 0) {
+        if (strlen(arg) != 2) return false;
+        iso[0] = (char)(arg[0] & ~0x20); /* en mayusculas */
+        iso[1] = (char)(arg[1] & ~0x20);
+    } else {
+        return false;
+    }
+    /* con el cerrojo de LVGL: fx_async los lee en la tarea de LVGL */
+    if (!lvgl_port_lock(3000)) return false;
+    s_fx_seal = seal;
+    memcpy(s_fx_arg, iso, sizeof(s_fx_arg));
+    lv_async_call(fx_async, NULL);
+    lvgl_port_unlock();
+    return true;
 }

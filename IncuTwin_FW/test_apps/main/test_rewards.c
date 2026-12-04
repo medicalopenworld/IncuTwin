@@ -18,9 +18,9 @@ static rw_gesture_t G(int32_t day, const char *cc, uint32_t stay)
 TEST_CASE("rewards: primer gesto del dia suma 1, el segundo nada", "[rewards]") {
     rw_state_t s; rw_init(&s);
     rw_gesture_t g = G(D0, "TG", 7);
-    TEST_ASSERT_EQUAL_UINT8(1, rw_on_gesture(&s, &g).hearts);
+    TEST_ASSERT_EQUAL_UINT8(1 + 2 + 1, rw_on_gesture(&s, &g).hearts); /* el dia, «Primera mano» y TG */
     TEST_ASSERT_EQUAL_UINT8(0, rw_on_gesture(&s, &g).hearts);
-    TEST_ASSERT_EQUAL_UINT16(1, s.balance);
+    TEST_ASSERT_EQUAL_UINT16(4, s.balance);
     TEST_ASSERT_TRUE(s.seals & (1u << RW_SEAL_FIRST));
 }
 
@@ -36,12 +36,12 @@ TEST_CASE("rewards: super corazon +2 una vez al dia; tope 4", "[rewards]") {
     rw_state_t s; rw_init(&s);
     for (int32_t d = 0; d < 6; d++) { rw_gesture_t g = G(D0 + d, "TG", 7); rw_on_gesture(&s, &g); }
     rw_gesture_t g = G(D0 + 6, "TG", 7); /* 7.º dia seguido: +1 +1 */
-    TEST_ASSERT_EQUAL_UINT8(2, rw_on_gesture(&s, &g).hearts);
+    TEST_ASSERT_EQUAL_UINT8(2 + 2, rw_on_gesture(&s, &g).hearts); /* y el sello «Una semana» */
     rw_news_t n = rw_on_super(&s, true, D0 + 6);
-    TEST_ASSERT_EQUAL_UINT8(2, n.hearts);
+    TEST_ASSERT_EQUAL_UINT8(2 + 2, n.hearts); /* y su sello */
     TEST_ASSERT_TRUE(n.new_seals & (1u << RW_SEAL_SUPER));
     TEST_ASSERT_EQUAL_UINT8(0, rw_on_super(&s, true, D0 + 6).hearts);
-    TEST_ASSERT_EQUAL_UINT16(6 + 4, s.balance);
+    TEST_ASSERT_EQUAL_UINT16(6 + 2 + 4 + 2 + 2 + 1, s.balance); /* dias, super, 3 sellos, TG */
     TEST_ASSERT_EQUAL_UINT8(1, s.saved);
     TEST_ASSERT_TRUE(s.seals & (1u << RW_SEAL_WEEK));
 }
@@ -148,6 +148,25 @@ TEST_CASE("rewards: tres bebes distintos y «a casa» con estrella", "[rewards]"
     TEST_ASSERT_EQUAL_UINT8(1, s.passport[1].star);
     TEST_ASSERT_EQUAL_UINT8(0, s.passport[0].star);
     TEST_ASSERT_EQUAL_UINT8(0, rw_on_home(&s, 303).hearts); /* una sola vez */
+}
+
+TEST_CASE("rewards: +2 por sello, +5 por «a casa» y +1 por pais nuevo, una sola vez", "[rewards]") {
+    /* Pablo, 30-nov-2026; los mismos vectores que packages/core/test/rewards.test.ts de incutwin-app */
+    rw_state_t s; rw_init(&s);
+    rw_gesture_t g = G(D0, "TG", 0); rw_on_gesture(&s, &g); /* sin bebe: no llega a «3 bebes» */
+    g = G(D0 + 1, "CM", 8);
+    rw_news_t n = rw_on_gesture(&s, &g); /* el dia y un pais nuevo, sin sello */
+    TEST_ASSERT_EQUAL_UINT8(1 + 1, n.hearts);
+    TEST_ASSERT_EQUAL_UINT8(0, n.new_seals);
+    g = G(D0 + 2, "CM", 8);
+    TEST_ASSERT_EQUAL_UINT8(1, rw_on_gesture(&s, &g).hearts); /* pais repetido: nada extra */
+    n = rw_on_home(&s, 8);
+    TEST_ASSERT_TRUE(n.new_seals & (1u << RW_SEAL_HOME));
+    TEST_ASSERT_EQUAL_UINT8(5, n.hearts);
+    g = G(D0 + 3, "CM", 9); rw_on_gesture(&s, &g);
+    TEST_ASSERT_EQUAL_UINT8(0, rw_on_home(&s, 9).hearts); /* el sello ya estaba: otro bebe a casa no da mas */
+    TEST_ASSERT_EQUAL_UINT16(4 + 2 + 1 + 5 + 1, s.balance);
+    TEST_ASSERT_EQUAL_UINT32(s.balance, s.earned);
 }
 
 TEST_CASE("rewards: desbloquear y sin saldo", "[rewards]") {
@@ -341,11 +360,11 @@ TEST_CASE("tienda: todo cuesta, tambien tras Primera mano", "[rewards]") {
     }
     rw_state_t s; rw_init(&s);
     rw_gesture_t g = G(D0, "TG", 7);
-    rw_on_gesture(&s, &g); /* «Primera mano»: saldo 1 */
+    rw_on_gesture(&s, &g); /* «Primera mano»: 1 del dia + 2 del sello + 1 del pais = 4 */
     uint16_t missing = 0;
     TEST_ASSERT_EQUAL(RW_UNLOCK_NO_FUNDS, rw_unlock(&s, RW_ITEM_HAT_GIRL_LILAC, NOV, &missing));
-    TEST_ASSERT_EQUAL_UINT16(14, missing);
-    TEST_ASSERT_EQUAL_UINT16(1, s.balance);
+    TEST_ASSERT_EQUAL_UINT16(11, missing);
+    TEST_ASSERT_EQUAL_UINT16(4, s.balance);
 }
 
 TEST_CASE("tienda: migracion desde la version 1", "[rewards]") {

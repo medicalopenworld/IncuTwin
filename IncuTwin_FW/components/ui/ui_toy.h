@@ -54,6 +54,18 @@ typedef enum {
 const lv_image_dsc_t *toy_heart_dsc(toy_heart_t kind, int32_t cell);
 lv_obj_t *toy_heart_img(lv_obj_t *parent, toy_heart_t kind, int32_t cell);
 
+/* Carrito de la compra de pixeles (cuadricula 10 x 9, como el corazon), en `col`: el icono de la
+ * Tienda en la barra. Imagen ARGB de 10*cell x 9*cell px, hecha una vez y que no se libera. */
+lv_obj_t *toy_cart_img(lv_obj_t *parent, int32_t cell, lv_color_t col);
+
+/* Llama de pixeles de la racha (cuadricula 7 x 9): naranja con el centro ambar claro, nunca roja.
+ * Sale en la racha de Corazones con 3 dias seguidos o mas. */
+lv_obj_t *toy_flame_img(lv_obj_t *parent, int32_t cell);
+
+/* Llama quieta a la derecha del numero del contador de Inicio en racha (3 dias o mas): la de
+ * tools/data/streak_flame.json, la misma que la app, de STREAK_FLAME_W x STREAK_FLAME_H a STREAK_FLAME_SCALE. */
+lv_obj_t *toy_streak_flame_img(lv_obj_t *parent);
+
 #ifdef __cplusplus
 }
 #endif

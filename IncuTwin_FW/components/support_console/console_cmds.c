@@ -104,9 +104,19 @@ static int cmd_shop(int argc, char **argv)
 static int cmd_goto(int argc, char **argv)
 {
     int r = argc < 2 ? 1 : ui_debug_goto(argv[1]);
-    if (r == 1) printf("ir inicio|avisos|corazones|camino|historial|ajustes|bebe|mapa|racha|listo|dedo|soltar|fin\n");
+    if (r == 1) printf("ir inicio|avisos|tienda|corazones|camino|historial|ajustes|bebe|mapa|racha|listo|dedo|soltar|fin\n");
     else if (r == 2) printf("ir: la pantalla esta ocupada, prueba otra vez\n");
     return r ? 1 : 0;
+}
+
+/* fx sello <0-6> | fx pais <ISO>: la celebracion de un sello o un pais nuevo (no toca las recompensas) */
+static int cmd_fx(int argc, char **argv)
+{
+    if (argc < 3 || !ui_debug_fx(argv[1], argv[2])) {
+        printf("fx sello <0-6> | fx pais <ISO>\n");
+        return 1;
+    }
+    return 0;
 }
 
 static int cmd_nowifi(int argc, char **argv)
@@ -359,8 +369,10 @@ void console_start(void)
         { .command = "incupray", .help = "incupray [demo|stop|join|leave|hold <s>]: estado de la IncuPray", .func = cmd_incupray },
         { .command = "sinwifi", .help = "sinwifi on|nina|off|asistente: bebe sin WiFi en Inicio como si no hubiera WiFi; off vuelve a lo de verdad (con WiFi, celebra); asistente simula el asistente probando la WiFi",
           .func = cmd_nowifi },
-        { .command = "ir", .help = "ir <inicio|avisos|corazones|camino|historial|ajustes|bebe|mapa|racha|listo|dedo|soltar|fin>: abre una pantalla o un paso del gesto (capturas)",
+        { .command = "ir", .help = "ir <inicio|avisos|tienda|corazones|camino|historial|ajustes|bebe|mapa|racha|listo|dedo|soltar|fin>: abre una pantalla o un paso del gesto (capturas)",
           .func = cmd_goto },
+        { .command = "fx", .help = "fx sello <0-6> | fx pais <ISO>: celebracion de un sello o un pais nuevo (sale con Inicio en reposo; no toca las recompensas)",
+          .func = cmd_fx },
         { .command = "unpair", .help = "borra el incubator_id local", .func = cmd_unpair },
         { .command = "reboot", .help = "reinicia el panel", .func = cmd_reboot },
         { .command = "factory-reset", .help = "borra WiFi y ajustes; vuelve al onboarding",

@@ -216,7 +216,7 @@ static void bar_clicked_cb(lv_event_t *e)
         ui_go(UI_TAB_HOME);
         if (s_shown_arg) ui_incupray_open();
     } else if (reward) {
-        ui_go(UI_TAB_HEARTS);
+        ui_hearts_open(); /* Corazones: desde el contador de Inicio */
         ui_hearts_show_top();
     } else {
         ui_go(UI_TAB_NOTICES);
@@ -240,6 +240,8 @@ void ui_notice_init(void)
 }
 
 /* true si hay en la capa superior algun objeto visible que no sea la franja (dialogos, msgbox...) */
+bool ui_notice_showing(void) { return s_state != N_IDLE; }
+
 bool ui_notice_layer_busy(void)
 {
     lv_obj_t *top = lv_layer_top();

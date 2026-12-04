@@ -169,6 +169,7 @@ static void seal(rw_state_t *s, rw_news_t *n, rw_seal_t which)
     if (s->seals & BIT(which)) return;
     s->seals |= (uint8_t)BIT(which);
     n->new_seals |= (uint8_t)BIT(which);
+    earn(s, n, which == RW_SEAL_HOME ? RW_BONUS_HOME : RW_BONUS_SEAL);
 }
 
 static rw_country_t *country_of(rw_state_t *s, const char *cc)
@@ -179,13 +180,14 @@ static rw_country_t *country_of(rw_state_t *s, const char *cc)
     return NULL;
 }
 
-static void passport_add(rw_state_t *s, const char *cc)
+static void passport_add(rw_state_t *s, rw_news_t *n, const char *cc)
 {
     if (!cc || !cc[0] || !cc[1] || country_of(s, cc) || s->n_countries >= RW_PASSPORT_MAX) return;
     rw_country_t *c = &s->passport[s->n_countries++];
     c->iso[0] = cc[0];
     c->iso[1] = cc[1];
     c->star = 0;
+    earn(s, n, RW_BONUS_COUNTRY);
 }
 
 /* Racha: hoy tras el ultimo dia con gesto. Los dias de en medio que fueron de descanso no cuentan;
@@ -251,7 +253,7 @@ rw_news_t rw_on_gesture(rw_state_t *s, const rw_gesture_t *g)
         if (s->babies < UINT16_MAX) s->babies++;
         if (s->babies >= 3) seal(s, &n, RW_SEAL_3_BABIES);
     }
-    passport_add(s, g->country);
+    passport_add(s, &n, g->country);
     return n;
 }
 

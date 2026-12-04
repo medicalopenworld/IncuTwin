@@ -14,6 +14,11 @@ extern "C" {
 #define RW_VERSION      2
 #define RW_PASSPORT_MAX 32
 #define RW_SAVED_MAX    2   /* abrazos guardados */
+/* Corazones extra al conseguir un sello o un pais nuevo del pasaporte (Pablo, 30-nov-2026), una sola vez
+ * cada uno. Los mismos que RW_BONUS de incutwin-app (packages/core/src/rewards.ts). */
+#define RW_BONUS_SEAL    2
+#define RW_BONUS_HOME    5
+#define RW_BONUS_COUNTRY 1
 #define RW_DAY_NONE     INT32_MIN
 
 typedef enum {
