@@ -208,15 +208,24 @@ in|parents ─[evento alta con seq N]──────────────�
 in|parents ─[¬care_active durante T_idle = 6 h]────────────▶ out     (baby_out reason "session_ended")
 in|parents ─[baby_seq = M ≠ N ∧ care_active]──────────────▶ out+in  (baby_out reason "replaced" y baby_in de M)
 out  ──[baby_seq = N mismo ∧ care_active en < 24 h]───────▶ in      (baby_back: se reabre el mismo stay; caso "alta por error")
+
+sin registro (baby_seq = 0; el cuidado implica bebé):
+none|out ─[baby_seq = 0 ∧ care_active]────────────────────▶ in      (baby_in, stay_id = SN:0-<epoch> nuevo)
+in   ──[baby_seq = N ≠ 0 ∧ care_active]───────────────────▶ in      (sin evento: la estancia adopta el seq N y conserva su stay_id)
+out  ──[baby_seq = 0 ∧ care_active en < T_reopen_anon]────▶ in      (baby_back: solo si T_reopen_anon > 0; por defecto no existe)
 ```
 
-`T_parents` y `T_idle` son server attributes por incubadora. Los defaults (4 h / 6 h) son propuestas: un canguro de más de 4 h es raro; una incubadora apagada 6 h con el mismo perfil casi siempre es un alta no registrada.
+`T_parents` y `T_idle` son server attributes por incubadora (`itw_t_parents_min`, `itw_t_idle_min`). Los defaults (4 h / 6 h) son propuestas: un canguro de más de 4 h es raro; una incubadora apagada 6 h con el mismo perfil casi siempre es un alta no registrada.
+
+**Estancias sin registro.** Muchas IncuNest no registran al bebé (`baby_seq = 0`). Con calor o fototerapia se abre igualmente una estancia, sin nombre, peso ni días, con `stay_id = SN:0-<epoch de apertura>`. No tiene alta ni canguro (esos eventos llevan un `baby_seq`): se cierra con `session_ended` tras `T_idle` sin cuidados.
+
+**Reapertura.** Reabrir es seguir con la misma estancia: mismo `stay_id`, misma identidad (§3.4.1), mismos contadores y `baby_back` en lugar de `baby_in`. Con registro se reabre si vuelve el cuidado con el mismo `baby_seq` en menos de 24 h, porque el mismo número es el mismo bebé. El `stay_id` que vuelve es el de la estancia que se cerró: una que empezó sin registro y se registró después se reabre con su `SN:0-<epoch>`, no con `SN:N`. Pasadas las 24 h ya es un ingreso, con `stay_id = SN:N`. **Sin registro no se reabre**: todas las estancias llevan seq 0, así que el número no dice quién es, y el siguiente cuidado puede ser de otro bebé. Una estancia sin registro cerrada se queda cerrada y el siguiente cuidado abre otra (`baby_in`, `stay_id` nuevo, identidad nueva, contadores a cero). El server attribute `itw_t_reopen_anon_min` (`T_reopen_anon`, en minutos; por defecto 0 = nunca) da una ventana de reapertura por incubadora, para quien prefiera que un bebé que vuelve poco después del cierre siga siendo el mismo, a cambio de que dos bebés distintos dentro de esa ventana se cuenten como uno.
 
 | Evento | Disparo | `payload` |
 |---|---|---|
 | **`baby_in`** | `none→in`, o `out→in` con seq nuevo | `{ "heat", "photo", "spo2", "admitted_at": ts \| null, "alias", "sex", "sex_src" }` — `admitted_at` = `baby_admission_epoch` si ≠ 0; identidad en §3.4.1 |
 | **`baby_parents`** *(nuevo)* | `in→parents` | `{ "kangaroo_count": n }` |
-| **`baby_back`** *(nuevo)* | `parents→in`, o reapertura de stay | `{ "away_min": 42, "heat", "photo", "spo2", "alias", "sex", "sex_src" }` |
+| **`baby_back`** *(nuevo)* | `parents→in`, o reapertura de stay (ver "Reapertura") | `{ "away_min": 42, "heat", "photo", "spo2", "alias", "sex", "sex_src" }` |
 | **`baby_identity`** *(nuevo)* | La IncuNest informa de un sexo distinto del sorteado durante el episodio | `{ "alias", "sex", "sex_src": "device", "reason": "device_sex" }` |
 | **`treatment_changed`** | Cambio de `heat`/`photo`/`spo2` en `in` (no en `parents`) | `{ "heat", "photo", "spo2", "changed": [...] }` |
 | **`heartbeat`** | Cada 60 s en `in`/`parents` con `online` | `{ "hr", "hr_quality", "heat", "photo", "spo2", "baby_state", "alias", "sex", "sex_src" }` |
@@ -235,7 +244,7 @@ out  ──[baby_seq = N mismo ∧ care_active en < 24 h]───────�
 
 Todo bebé que se muestra (`in`, `parents` o recién ido a casa) lleva un **nombre** y un **sexo**. Los decide ThingsBoard, **una vez por episodio**, y viajan en el estado retenido del broker (`name`, `sex`) y en los shared attributes de los paneles legados: todas las IncuTwin de una incubadora, y cualquier consumidor futuro, ven lo mismo. El panel nunca elige ninguno de los dos.
 
-**Criterio de bebé nuevo: `stay_id` nuevo.** Un bebé es nuevo cuando se abre un episodio cuyo `stay_id` (`SN:baby_seq`) es distinto del anterior, es decir, cuando la enfermera crea un perfil en el asistente y enciende una terapia con él.
+**Criterio de bebé nuevo: `stay_id` nuevo.** Un bebé es nuevo cuando se abre un episodio cuyo `stay_id` (`SN:baby_seq`) es distinto del anterior, es decir, cuando la enfermera crea un perfil en el asistente y enciende una terapia con él. Sin registro, el `stay_id` es `SN:0-<epoch>` y es nuevo cada vez que se abre una estancia (§3.4, "Reapertura").
 
 | Caso | ¿Bebé nuevo? | Evento |
 |---|---|---|
@@ -243,6 +252,8 @@ Todo bebé que se muestra (`in`, `parents` o recién ido a casa) lleva un **nomb
 | `baby_seq` distinto bajo terapia sin alta del anterior | **Sí** | `baby_out` (`replaced`) + `baby_in` |
 | Vuelve del canguro | No | `baby_back` |
 | Se reabre el mismo `baby_seq` (alta por error, o sesión cerrada por `T_idle`) | No: es el mismo perfil | `baby_back` / `baby_in` |
+| Sin registro: vuelve el cuidado tras cerrarse la estancia (`T_idle`) | **Sí**: no hay perfil que diga que es el mismo (salvo dentro de `itw_t_reopen_anon_min`, por defecto 0) | `baby_in` |
+| Estancia sin registro y la enfermera registra al bebé con la terapia en marcha | No: adopta el `baby_seq` y conserva el `stay_id`, también si se cierra y se reabre en menos de 24 h | — |
 | Corte de red, `incubator_offline/online`, cambio de tratamiento | No | — |
 | Reinicio de un panel, de TB, o pérdida de `itw_state` | No (ver "azar" abajo) | — |
 | Perfil creado en el asistente pero sin encender terapia | No hay bebé todavía | — |

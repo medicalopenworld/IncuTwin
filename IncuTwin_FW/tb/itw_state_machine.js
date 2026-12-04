@@ -4,8 +4,14 @@
 // Regla: termorregulación y/o fototerapia => hay bebé. Sin bebé registrado (baby_seq=0) se abre
 // una estancia anónima (stay_seq 0, stay_id SN:0-<epoch>) sin nombre/peso/días; si después se
 // registra, la estancia adopta ese baby_seq sin cerrarse.
+// Reapertura: una estancia cerrada se reabre (baby_back, mismo stay_id, misma identidad y contadores)
+// si vuelve el cuidado con el mismo baby_seq en menos de 24 h. Una estancia sin registro NO: todas
+// llevan seq 0 y el siguiente cuidado puede ser de otro bebé, así que abre una estancia nueva
+// (baby_in, stay_id nuevo), salvo que itw_t_reopen_anon_min dé una ventana en minutos.
 // metadata.ss_itw_state       -> estado previo (JSON) fetched by "Originator attributes"
 // metadata.ss_itw_t_parents_min, ss_itw_t_idle_min -> timeouts opcionales por incubadora
+// metadata.ss_itw_t_reopen_anon_min -> minutos tras el cierre en los que una estancia sin registro
+//                                se reabre en vez de abrir otra. Sin el atributo o 0 = nunca
 // metadata.SN                 -> último valor de telemetría SN (fallback: deviceName)
 // metadata.Control_active, Phototherapy_active, Control_mode, Temp_desired -> últimos valores
 //                                guardados; se usan si el mensaje no los trae (llegan al cambiar)
@@ -23,8 +29,8 @@
 //
 // Identidad del bebé (Contrato v0.2 §3.4.1). Todo bebé que se muestra lleva nombre y sexo, y se
 // deciden AQUÍ, una vez por episodio, para que todos los paneles de la incubadora reciban lo mismo:
-//  - bebé nuevo  = stay_id nuevo (SN:baby_seq). Canguro, reapertura, cortes de red y reinicios
-//                  conservan la identidad.
+//  - bebé nuevo  = stay_id nuevo (SN:baby_seq, o SN:0-<epoch> sin registro). Canguro, reapertura,
+//                  cortes de red y reinicios conservan la identidad.
 //  - sexo        = el de la IncuNest si llega; si no, al azar. El "azar" es un hash del stay_id:
 //                  reproducible aunque se pierda itw_state, igual para todos los paneles.
 //  - nombre      = baby_name real solo con itw_show_name (consentimiento); si no, ninguno: el
@@ -62,7 +68,9 @@ if (st.heat === 'alarm') { st.heat = st.control_active ? 'heating' : 'off'; }
 var cfg = {
   t_parents_ms: (parseInt(metadata.ss_itw_t_parents_min) || 240) * 60000,
   t_idle_ms:    (parseInt(metadata.ss_itw_t_idle_min)    || 360) * 60000,
-  hb_ms: 60000, tx_debounce_ms: 30000, reopen_ms: 24 * 3600000, stable_ms: 300000
+  hb_ms: 60000, tx_debounce_ms: 30000, reopen_ms: 24 * 3600000, stable_ms: 300000,
+  // ventana de reapertura de las estancias sin registro (seq 0); 0 = no se reabren
+  reopen_anon_ms: Math.max(0, parseInt(metadata.ss_itw_t_reopen_anon_min) || 0) * 60000
 };
 
 var events = [];
@@ -103,11 +111,17 @@ function closeStay(reason, outcome, ts) {
 }
 function openStay(seq, ts) {
   var t = ts || now;
-  var reopen = (st.out_seq === seq && st.out_since && (t - st.out_since) < cfg.reopen_ms);
+  // Con registro, el mismo baby_seq es el mismo bebé ("alta por error"). Sin registro el seq es
+  // siempre 0 y no dice quién es: sin ventana propia, el siguiente bebé heredaba la estancia del
+  // anterior (mismo stay_id, apodo, sexo y contadores) hasta 24 h después.
+  var reopenMs = seq > 0 ? cfg.reopen_ms : cfg.reopen_anon_ms;
+  var reopen = !!(reopenMs > 0 && st.out_seq === seq && st.out_since && (t - st.out_since) < reopenMs);
   if (!reopen) { st.thermo_min = 0; st.photo_min = 0; st.kangaroo_count = 0; }
   st.stay_seq = seq; st.baby_state = 'in'; st.out_home = false;
-  if (seq > 0) st.stay_id = incubator + ':' + seq;
-  else st.stay_id = (reopen && st.out_stay_id) ? st.out_stay_id : incubator + ':0-' + Math.floor(t / 1000);
+  // Al reabrir vuelve la estancia que se cerró, con su stay_id: una que empezó sin registro y se
+  // registró después sigue siendo SN:0-<epoch>, no pasa a SN:<baby_seq> (sería otro bebé para el panel).
+  if (reopen && st.out_stay_id) { st.stay_id = st.out_stay_id; }
+  else { st.stay_id = seq > 0 ? incubator + ':' + seq : incubator + ':0-' + Math.floor(t / 1000); }
   st.in_since = reopen && st.in_since ? st.in_since : t; st.idle_since = null; st.parents_since = null;
   syncIdentity();  // antes de emitir: baby_in ya lleva apodo y sexo
   var p = idPayload(tx());
