@@ -78,7 +78,7 @@ def chain_metadata(rc_id, hist_id=None, mqtt=None):
            {"tellFailureIfAbsent": False,
             "clientAttributeNames": ["baby_seq", "baby_admission_epoch", "baby_kangaroo_count", "baby_thermo_min", "baby_phototherapy_min", "baby_name", "baby_weight_g", "baby_sex"],
             "sharedAttributeNames": [],
-            "serverAttributeNames": ["itw_state", "itw_t_parents_min", "itw_t_idle_min", "itw_show_name", "country",
+            "serverAttributeNames": ["itw_state", "itw_t_parents_min", "itw_t_idle_min", "itw_t_reopen_anon_min", "itw_show_name", "country",
                                      "itw_panel_count", "itw_panels"], "latestTsKeyNames": ["SN", "countryCode", "Control_active",
                                                                                 "Phototherapy_active", "Control_mode", "Temp_desired"], "getLatestValueWithTs": False, "fetchTo": "METADATA"}, 1, 650, 200),
       node("transform.TbTransformMsgNode", "máquina de estados IncuTwin",
